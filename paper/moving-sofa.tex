@@ -1,0 +1,679 @@
+\documentclass[10pt,twocolumn,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amsthm,amssymb}
+\usepackage[scaled=0.95]{sourceserifpro}
+\usepackage{newtxmath}
+\usepackage[letterpaper,top=0.72in,bottom=0.74in,left=0.73in,right=0.73in]{geometry}
+\setlength{\columnsep}{0.30in}
+\usepackage{graphicx,booktabs,microtype,flushend}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[sort&compress]{natbib}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{titlesec}
+\usepackage[colorlinks,linkcolor=MidnightBlue,citecolor=MidnightBlue,
+  urlcolor=MidnightBlue,pdfauthor={A.H.P.A Fimeyer},pdftitle={Volume bounds for the three-dimensional moving sofa}]{hyperref}
+\urlstyle{same}
+\setlength{\bibsep}{3pt}
+\setlength{\emergencystretch}{1em}
+\setlength{\textfloatsep}{11pt plus 3pt minus 2pt}
+\setlength{\dbltextfloatsep}{12pt plus 3pt minus 2pt}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newcommand{\vol}{\operatorname{vol}}
+\newcommand{\op}{\mathrm{op}}
+\newcommand{\SE}{\mathrm{SE}(3)}
+\newcommand{\compvol}{\mathcal V}
+\newcommand{\Vfine}{1.928926863137}
+\newcommand{\AuthorBlock}{\vspace{7pt}{\large A.H.P.A Fimeyer\par}{\normalsize TU Delft\par}\vspace{4pt}{\small 26 November 2026\par}}
+\titleformat{\section}{\fontseries{sb}\selectfont\Large}{\thesection}{1em}{}
+\titleformat{\subsection}{\fontseries{sb}\selectfont\large}{\thesubsection}{1em}{}
+
+\begin{document}
+\twocolumn[{
+  \centering
+  {\LARGE\bfseries Volume bounds for the\\[2pt]
+  three-dimensional moving sofa\par}
+  \AuthorBlock
+  \vspace{10pt}
+  \begin{minipage}{0.91\textwidth}
+  \small
+  \textbf{Abstract.}
+  In a corridor of unit-square cross-section with two perpendicular bends
+  separated by a clear length of four, the supremal volume of a passing
+  connected body lies between \(\Vfine\) and \(2\sqrt2-353/10000\).
+  For the lower bound we use congruent turns adapted from Fan's double
+  screw. A continuous-motion enclosure certifies a connected grid component,
+  and narrower cells recover material along the boundary. For the upper
+  bound we examine a forced orientation of the entry tube. A body near the
+  two-tube volume bound must fill most of two oblique prisms, but at an
+  earlier placement too much of one prism crosses a wall. This argument
+  applies to every clear middle length greater than \(2+\sqrt2\).
+  \par\smallskip
+  \textbf{Keywords.} Moving sofa problem, rigid motion, volume bounds,
+  computational geometry.
+  \end{minipage}
+  \par\vspace{17pt}
+}]
+\thispagestyle{plain}
+
+\section{Introduction}
+
+O'Rourke's spatial moving sofa problem asks for the largest volume of a
+connected body that can negotiate two right-angle bends in perpendicular
+planes \citep{orourke2016}. It appears as Problem~6.64 in
+\citet{georgiev2025}. We study the corridor \(K_4\) used in the accompanying
+benchmark, whose cross-section is the unit square and whose clear middle
+length is four. In this article \(V^*(K_4)\) denotes the supremum for
+passage from the entry arm to the exit arm with free final orientation.
+
+The AlphaEvolve benchmark led to a reported volume of at least \(1.81\)
+\citep{georgiev2025}. Using its scoring pipeline, \citet{tang2026lower}
+reported \(1.8558404\). \citet{fan2026} constructed a double screw that
+rolls in each bend, with a continuous-motion volume of \(1.918910558\)
+after an exact recheck of the level-6 cells. A finer subdivision of the
+released pose list gave a total certified volume of \(1.923975\).
+On the upper-bound side,
+\citet{tang2026upper} obtained \(3.4083\) for \(K_4\), and
+\citet{tomar2026} gives \(2\sqrt{2}\) for straight sections longer than
+\(2+\sqrt{2}\), which includes \(K_4\).
+
+Fan identified a congruence between the two bends and used it to design
+the double screw. The two exported turns in the released pose list
+agree only approximately under this congruence. We retain the first turn
+up to a small contraction and rounding of its poses, impose exact
+endpoint orientations, and take the congruent image of the resulting
+motion for the second turn.
+
+\begin{theorem}[Computer-assisted lower bound]\label{thm:bound}
+There is a compact connected body of volume at least \(\Vfine\)
+that passes through \(K_4\). In particular,
+\[
+  V^*(K_4)\ge \Vfine.
+\]
+\end{theorem}
+
+Section~\ref{sec:upper} proves the complementary upper bound
+\(2\sqrt2-353/10000\). The lower bound counts the grid component and the prisms attached
+along its boundary strips. To compare the motions themselves, we also embed a small
+contraction of any body carried by the released path into the revised
+one. An explicit witness supplies more volume than the contraction
+removes. The two comparisons use the same free-final-orientation
+setting and address different quantities.
+
+\section{Corridor and motion}\label{sec:motion}
+
+Write \(K_4=X\cup Y\cup Z\), where
+\begin{align*}
+ X&=(-\infty,1]\times[0,1]\times[0,1],\\
+ Y&=[0,1]\times[0,6]\times[0,1],\\
+ Z&=[0,1]\times[5,6]\times[0,\infty).
+\end{align*}
+These overlapping boxes meet in unit cubes at the elbows. A motion
+\(g:[0,1]\to\SE\) acts by \(g(t)p=R(t)p+\tau(t)\).
+We work in the reference block \(Q=[-4,0]\times[0,1]^2\).
+For any fixed motion \(g\), let \(\mathcal B(g)\) be the family of
+compact connected sets \(B\subset Q\) satisfying \(g(t)B\subset K_4\)
+for all \(t\in[0,1]\). Define its capacity by
+\begin{equation}\label{eq:capacity}
+ \compvol(g)=\sup_{B\in\mathcal B(g)}\vol B.
+\end{equation}
+The motions compared below have their initial and final placements in
+the entry and exit arms, respectively.
+
+\begin{figure*}[t]
+ \centering
+ \includegraphics[width=\textwidth]{fig-motion.pdf}
+ \caption{Three poses of the revised motion. The first bend is shown in
+ plan and the second in elevation. The oblique view shows the body during
+ the connecting translation. The blue surfaces are smoothed from a coarser reconstruction.}
+ \label{fig:motion}
+\end{figure*}
+
+For the first turn define
+\begin{align*}
+ C_1 &= \bigl([-5,1]\times[0,1]^2\bigr)
+       \cup\bigl([0,1]\times[0,5]\times[0,1]\bigr),\\
+ \Lambda(x,y,z)&=(z,x,y),\qquad
+ T(x,y,z)=(z,x+5,y).
+\end{align*}
+The two boxes of \(C_1\) map under \(T\) into \(Y\) and \(Z\), with the
+first image contained in \(Y\). Let \(\eta\) be the first-turn motion in the
+companion pose table. Its endpoint maps are
+\[
+ \eta(0)p=p+(\alpha,0,0),\qquad
+ \eta(1)p=\Lambda p+(0,\beta,0),
+\]
+where \(\alpha\approx-0.005\) and \(\beta\approx3.205\).
+The table specifies translations as integer multiples of \(2^{-51}\)
+and orientations as normalized integer quaternions in scalar-last
+order. Consecutive translations interpolate linearly. Consecutive
+rotations interpolate at constant angular speed about the relative
+rotation axis, along the shorter quaternion arc.
+
+\begin{lemma}[Assembly of the two turns]\label{lem:assembly}
+Every subset of
+\[
+ S_\eta=\{p\in Q:\ \eta(t)p\in C_1\text{ for all }t\in[0,1]\}
+\]
+passes through \(K_4\) under the concatenation \(g_{\mathrm{rev}}\)
+defined below. Furthermore,
+\(S_\eta\subset[-\beta,0]\times[0,1]^2\).
+\end{lemma}
+
+\begin{proof}
+The first segment is an entry translation from \((-3,0,0)\) to
+\((\alpha,0,0)\), with identity orientation. Its endpoint images of \(Q\)
+are in the convex box \(X\), so the full translation is feasible.
+Then follow \(\eta\). At its end, each point of \(S_\eta\) is of the form
+\((z,x+\beta,y)\), with \(y,z\in[0,1]\). Since \(C_1\) has second
+coordinate at least zero, \(x\ge-\beta\). The endpoint image is in
+\([0,1]\times[0,5]\times[0,1]\).
+
+The middle translation uses orientation \(\Lambda\) and runs from
+\((0,\beta,0)\) to \((0,\alpha+5,0)\). Its endpoint is the initial
+pose of \(T\circ\eta\), and both placements lie in \(Y\). Follow
+\(T\circ\eta\) to orientation \(\Lambda^2\) and translation
+\((0,5,\beta)\). This endpoint is in \(Z\). With that orientation,
+lift to translation \((0,5,9.2)\). The lift stays in \(Z\), and the
+final image of \(Q\) has \(z\ge5.2\).
+\end{proof}
+
+This is the congruence construction of \citet[Proposition~3]{fan2026},
+applied to a pose table with exact matching at the junctions.
+Figure~\ref{fig:motion} shows the two turns and their connecting
+translation. The construction uses the exit orientation
+\(\Lambda^2(x,y,z)=(y,z,x)\).
+The free-final-orientation formulation permits this placement.
+
+\section{Volume certification}\label{sec:cert}
+
+The certificate uses a partition in the body-frame \(yz\)-plane.
+For each dyadic square \(D\subset[0,1]^2\) of side \(1/n\),
+it encloses all forbidden body-frame \(x\) values and keeps a union of
+intervals in \([-4,0]\). Each retained interval \(I\) defines a
+rectangular prism \(I\times D\) in \(S_\eta\).
+
+\paragraph{Displacement from a chord.}
+Consider one interpolation step, with relative rotation angle
+\(\theta\), and \(p\in Q\). The rotational trajectory has second
+derivative of norm at most \(\|p\|\theta^2\) in unit-time
+parameter. The endpoint chord error is therefore at most
+\(\|p\|\theta^2/8\), by the interpolation remainder bound for
+a twice differentiable curve. The translation agrees with its
+chord. Since \(\|p\|\le\sqrt{18}<4.25\), the implementation uses
+\(4.25\theta^2/8\) and adds numerical slack. Each original
+interpolation step is divided into three equal steps before
+bounding this error.
+
+\paragraph{Outer walls.}
+The six outer wall inequalities describe
+\([-5,1]\times[0,5]\times[0,1]\). At a fixed pose, the signed
+margin for one wall on a column \(I\times D\) is affine in the
+longitudinal coordinate \(u\in I\). Its minimum over the square
+is the margin at the center minus
+\((|r_y|+|r_z|)/(2n)\), where \(r_y,r_z\) are the two transverse
+coefficients of the signed wall normal in body coordinates.
+Intersecting the resulting half-lines at both poses, with the
+chord-error margin, enforces the wall over the full interpolation step.
+
+\paragraph{Inside corner.}
+The interior of the forbidden quadrant consists of world points
+with \(X_{\mathrm w}<0\) and \(Y_{\mathrm w}>1\). At relative step
+time \(\lambda\), compute a lower bound \(a(\lambda)u+c(\lambda)\)
+on \(X_{\mathrm w}\) and an upper bound \(b(\lambda)u+d(\lambda)\)
+on \(Y_{\mathrm w}-1\), valid over the square. Including the
+chord error, the coefficients are affine in \(\lambda\).
+If necessary, increase \(a,b\) to a small positive value and
+increase \(d\) by four times the change in \(b\). Because
+\(-4\le u\le0\), these adjustments preserve the bounds.
+
+At each \(\lambda\), the possible forbidden \(u\)-values lie in
+\begin{equation}\label{eq:niche}
+ \left(-\frac{d(\lambda)}{b(\lambda)},
+       -\frac{c(\lambda)}{a(\lambda)}\right).
+\end{equation}
+This interval can be nonempty only when \(ad-bc>0\).
+The coefficients of the quadratic \(ad-bc\) in Bernstein form
+give a sign test over any time subinterval. The verifier skips a
+subinterval with sufficiently negative coefficients and bisects
+uncertain intervals up to six times. It encloses
+\eqref{eq:niche} on each remaining subinterval using the endpoint
+extrema of its two linear-fractional bounds. Each bound is monotone
+because its denominator is positive and affine. Subtracting the
+enclosures excludes possible corner penetration between poses.
+
+\paragraph{Connectivity and count.}
+The retained longitudinal endpoints are rounded inward to multiples
+of \(2^{-28}\). The resulting prisms have disjoint interiors. Joining
+prisms in adjacent columns when their closed intervals overlap gives
+a graph whose connected components define connected subsets of
+\(S_\eta\). Table~\ref{tab:count} gives the component containing the
+bridge anchor from Section~\ref{sec:gain}. All accepted prisms on
+each grid belong to this component.
+
+\begin{table}[t]
+ \centering\small
+ \begin{tabular}{@{}r r r@{}}
+ \toprule
+ \(n\) & Connected prisms & Volume\\
+ \midrule
+ \(2048\) & \(6{,}115{,}999\)  & \(1.925714820830\)\\
+ \(4096\) & \(24{,}480{,}749\) & \(1.927482542992\)\\
+ \(8192\) & \(97{,}955{,}973\) & \(1.928362483291\)\\
+ \(16384\) & \(391{,}890{,}055\) & \(1.928801099136\)\\
+ \bottomrule
+ \end{tabular}
+ \caption{Volume of the connected component at four transverse
+ resolutions. The displayed decimals are rounded.}
+ \label{tab:count}
+\end{table}
+
+For \(n=16384\) the integer length count is \(138984766581419403\)
+and the volume is exactly that integer divided by \(n^2 2^{28}\).
+The computation is a floating-point geometric check with explicit
+margins, followed by an integer recount. In particular the outer
+and corner support bounds include a \(2\times10^{-10}\) absolute
+allowance in addition to the chord error.
+
+\paragraph{Prisms in the outer rows.}
+At entry, world \(z\) equals body \(z\). At the terminal pose of the first
+turn, world \(z\) equals body \(y\). The positive wall allowance excludes
+any grid cell touching one of these four transverse walls.
+We recover material in these rows by subdividing each face-adjacent cell
+into \(32\) sub-cells along the wall normal. On the upper faces the
+sub-cells are the reflections of those on the lower faces about \(1/2\).
+The other transverse coordinate retains its regular cell interval. The
+four corner cells are omitted so that the strips have disjoint interiors
+(Figure~\ref{fig:boundary}). The sub-cells touching a wall fail the
+positive margin and contribute nothing; the remaining sub-cells are
+enclosed individually.
+
+\begin{figure}[t]
+\centering\includegraphics[width=.90\columnwidth]{fig-strips.pdf}
+\caption{Transverse grid in body coordinates. Each retained interval
+along body \(x\) over a boundary cell overlaps an interval over the
+adjacent grid cell. The cell count shown here is schematic.}
+\label{fig:boundary}
+\end{figure}
+
+The same enclosure applies to rectangular cells by taking the
+support of each wall normal over the cell. With half-widths
+\(h_y,h_z\) and transverse normal components \(b,c\), the support
+correction is \(|b|h_y+|c|h_z\). We use twelve subintervals between
+pose knots for the boundary cells. The adjacent regular cells
+use the original three subintervals and the original support
+correction. A boundary prism is counted only if its closed
+\(x\)-interval overlaps a retained interval in the adjacent regular
+cell. Its shared face therefore meets the regular component, which
+contains every retained regular prism at this grid size.
+
+At \(n=16384\), the test retains \(1{,}197{,}071\) boundary prisms.
+Their longitudinal lengths sum to \(289992043746089/2^{28}\).
+Each has transverse area \(1/(32n^2)\), so the
+additional volume is \(289992043746089/2^{61}\). The exact volume
+of the resulting connected body is
+\[
+ \frac{4447802522649166985}{2^{61}}.
+\]
+This exceeds the previous certified lower bound
+\(69483627605757735/2^{55}\) by
+\(850355880671945/2^{61}\) cubic units. Lemma~\ref{lem:assembly}
+carries the enlarged body through both bends.
+
+\section{Strict gain over the released motion}\label{sec:gain}
+
+Let \(g_{\mathrm F}\) be Fan's released double-screw motion,
+with constant-axis rotation and linear translation between poses.
+The finer volume in \citet[Table~4]{fan2026} is a reported volume
+of a certified subset. The following comparison concerns the
+capacity \(\compvol\) of the motions as defined in
+\eqref{eq:capacity}.
+
+\begin{theorem}[Comparison of the two motions]\label{thm:strict}
+The revised motion satisfies
+\[
+ \compvol(g_{\mathrm{rev}})
+   \ \ge\ \compvol(g_{\mathrm F})+1.52\times10^{-10}.
+\]
+The witness and pose estimates in the proof are checked numerically.
+\end{theorem}
+
+\begin{proof}
+Set \(\delta=2^{-40}\), \(s=1-\delta\),
+\(b=(0,\tfrac12,\tfrac12)\), and \(o=(\tfrac12,\tfrac12,\tfrac12)\).
+Write \(B_s=sB+\delta b\) for the contraction of a body \(B\).
+We first show that \(B_s\subset S_\eta\) for every admissible
+\(B\) carried by \(g_{\mathrm F}\).
+
+Restrict the released path to the segment starting midway between
+rows 299 and 300 and ending midway between rows 871 and 872, using
+zero-based indices. On this segment the \(x\)-translation exceeds
+\(-0.01\), the \(y\)-translation is below \(3.22\), and the world
+\(y\)-component of the rotated body \(x\)-axis exceeds \(-0.01\)
+at knots. Each rotation step is shorter than \(0.041\) radians.
+Consequently every body point stays at world \(x>-5\) and
+\[
+ Y_{\mathrm w}<3.22+4(0.01+0.041)+\sqrt{2}<5.
+\]
+Thus every point of \(B\) lies in \(C_1\) on this portion of its
+released passage.
+
+The world contraction \(q\mapsto sq+\delta o\) leaves distance
+at least \(\delta/2\) from each face of either witnessing box of
+\(C_1\). If a released pose is \(p\mapsto R p+\tau\), its contracted
+map on \(B_s\) has rotation \(R\) and translation
+\(s\tau+\delta(o-Rb)\). The candidate table is obtained by
+quantizing these poses, with exact endpoint orientations \(I\)
+and \(\Lambda\). The verifier bounds the unit quaternion and
+translation discrepancies at all knots by \(5\times10^{-15}\)
+and \(4\times10^{-15}\), respectively.
+
+For short quaternion arcs with angle \(\vartheta<0.021\),
+the spherical interpolation weights are
+\(\sin(u\vartheta)/\sin\vartheta\) and
+\(\sin((1-u)\vartheta)/\sin\vartheta\).
+Their sum is below \(1.001\), and each has derivative of
+magnitude below \(0.015\) in \(\vartheta\). These bounds follow
+from \(\sin v/v=\int_0^1\cos(tv)\,dt\).
+An endpoint quaternion error of at most \(\epsilon\) changes
+\(\vartheta\) by at most \(4\epsilon\), so the intervening
+unit quaternions differ by less than \(2\epsilon\).
+On \(Q\) this gives a position error bounded by \(17\epsilon\).
+The displacement between the contracted translation and its
+chord is at most \(\delta\|b\|(0.041)^2/8\).
+The total position discrepancy is below \(\delta/2\).
+It follows that \(B_s\subset S_\eta\).
+
+Now let \(W\) be the parallelepiped
+\(c+\sum_{i=1}^3 [-1,1]e_i\) with the following exact decimal
+coordinates.
+\begin{align*}
+ c&=(-.01601243421412,\ .80268421052632,\\
+   &\hspace{6.7em}.21240458015267),\\
+ e_1&=( .00000102170763,\ 0,\ 0),\\
+ e_2&=( .00029934517951,\ .002,\ 0),\\
+ e_3&=(-.00019923673802,\ 0,\ .01).
+\end{align*}
+Its volume is \(w=1.634732208\times10^{-10}\).
+For the eight inverse-contracted vertices \((p-\delta b)/s\)
+of \(W\), the world \(y\)-coordinate at released pose 1202
+is greater than \(6.000001\). The same inequality holds for
+their convex hull, which lies outside \(K_4\) at that pose.
+Thus \(W\) is disjoint from \(B_s\).
+
+Let \(h=c-(.025,0,0)\) and \(P=\operatorname{conv}(W\cup\{h\})\).
+Using twelve subdivisions per pose step, the verifier places
+all vertices of \(P\) in a common witnessing box at both chord
+endpoints, with clearance above the interpolation error. The
+minimum margin after subtracting that error exceeds \(10^{-6}\).
+Convexity gives \(P\subset S_\eta\). The point \(h\) lies in
+the connected prism body \(A\) of Table~\ref{tab:count}.
+
+For every \(B\) of volume at least \(1.9189\), one has
+\(\vol A+\vol B_s>\beta\), whereas
+\(\vol S_\eta\le\beta\) by Lemma~\ref{lem:assembly}.
+Hence \(A\cap B_s\neq\varnothing\). The set
+\(A\cup P\cup B_s\) is compact and connected and travels under
+the revised motion. Its volume is at least \(s^3\vol B+w\).
+Since \(B\subset Q\) and \(\vol Q=4\),
+\[
+ (s^3\vol B+w)-\vol B\ \ge\
+ w-4(1-s^3)\ >\ 1.52\times10^{-10}.
+\]
+The released level-6 certificate gives
+\(\compvol(g_{\mathrm F})>1.9189\), so taking the supremum over
+these \(B\) proves the claim.
+\end{proof}
+
+\section{An upper bound for arbitrary motions}\label{sec:upper}
+We now allow any clear middle length \(M>2+\sqrt2\) and any continuous
+rigid passage, with free final orientation. All decimal constants in this
+section denote exact rationals. In this section \(X,Y\) denote the
+infinite extensions of the entry and middle arms, and \(P,Q\) will
+denote two test prisms at the first bend.
+\begin{theorem}\label{thm:upper}
+If \(M>2+\sqrt2\), then \(V^*(K_M)\le 2\sqrt2-353/10000\). In particular this holds for \(K_4\).
+\end{theorem}
+We prove the theorem by contradiction. Put \(h=1/\sqrt2\) and \(\delta=353/10000\). Suppose a passing body has volume at least \(2\sqrt2-\delta\). Write
+\[
+ X=\mathbb R\times[0,1]^2,\quad
+ Y=[0,1]\times\mathbb R\times[0,1].
+\]
+Before the body first reaches \(y=3+\sqrt2\), including the moment of first contact, it lies in the elbow
+\[
+ L=(X\cap\{x\le0\})\cup(Y\cap\{y\ge0\}).
+\]
+It also lies in a moving copy of its original entry tube \(X\). Since the volume exceeds \(\sqrt2\), Tomar's first-crossing argument \citep[proof of Prop.~4.5]{tomar2026}, with \(u=2+\sqrt2\) and \(s=h\), supplies a pose by that time at which the moved tube \(T\) has unit axis \(w\) with \(|w_y|=h\). Write \(B\) for the body in this pose. At every earlier time the entire body lies between \(z=0\) and \(z=1\).
+
+\subsection{A slab containing the body}
+For \(J=X,Y\), let \(\theta_J\) be the acute or right angle between the axes of \(J\) and \(T\). We have \(\sin\theta_X\ge h\) and \(\sin\theta_Y=h\). Tomar's tube intersection inequality \citep[Lemma~3.3]{tomar2026} gives \(\vol(T\cap J)\le1/\sin\theta_J\le\sqrt2\). Put \(d_J=\sqrt2-\vol(T\cap J)\). Since their union covers \(B\), \(d_X+d_Y\le\delta\).
+
+We record the associated direction estimates. In the square cross-section of either tube, the chord direction is the normalized orthogonal projection of the other tube's axis onto that cross-section. Let \(\kappa\ge\sigma\) be its absolute components along the square edges. Tomar's chord integral and Cauchy--Schwarz inequality \citep[Lemmas~3.2--3.3]{tomar2026} give
+\begin{align*}
+ A &=1/\kappa-\sigma/(3\kappa^2)\le1,\\
+ (1-d_J/\sqrt2)^2
+ &\le [\vol(T\cap J)\sin\theta_J]^2\le A_T A_J .
+\end{align*}
+Thus each square satisfies \(1-A\le\sqrt2 d_J\). Using \(\kappa^2+\sigma^2=1\), we obtain
+\[
+ 1-A=\frac{\sigma}{3\kappa^2}
+ \left(1-\frac{3\kappa\sigma}{1+\kappa}\right).
+\]
+Put \(s_0=.208\). The derivative of \(A\) has the sign of
+\(3\sigma\kappa-1-\sigma^2\), changing from negative to positive
+at \(1/\sqrt5\). Therefore the minimum of \(1-A\) on
+\([s_0,h]\) occurs at an endpoint. Both endpoint values exceed
+\(.050>\sqrt2\delta\), so \(\sigma<s_0\).
+On \([0,s_0]\), \(1-A\) is concave. Indeed, \(A''\) has the sign of
+\(3\kappa(1+2\sigma^2)-2\sigma(3+\sigma^2)>0\).
+Let \(\lambda=(1-A(s_0))/s_0\). Concavity gives
+\(1-A(\sigma)\ge\lambda\sigma\). Write \(s_J=\sqrt2 d_J/\lambda\).
+Both chord directions for tube \(J\) satisfy \(\sigma\le s_J\),
+and \(s_X+s_Y\le\sqrt2\delta/\lambda<s_0\).
+
+Let \(f,g\) be orthogonal square-side directions of \(T\), chosen so \(|f_x|\ge |g_x|\). Put \(D_x=\sqrt{w_y^2+w_z^2}\). In the square of \(X\), the smaller component is \(|w_z|/D_x\), since \(|w_z|\le h\). Hence \(h\le D_x\le h/\sqrt{1-s_X^2}\) and \(|w_z|<.151\). In the square of \(T\), projection of \(e_x\) gives
+\[
+ |f_x|\ge h\sqrt{1-s_X^2},\qquad |g_x|\le D_x s_X<.151 .
+\]
+Since \(w\cdot g=0\), we have \(|g_y|\le(h|g_x|+|w_z|)/h<.365\). Projection of \(e_y\) has length \(h\), so the large component must again be along \(f\). Thus \(h\sqrt{1-s_Y^2}\le |f_y|\le h\), and \(f_z^2=1-f_x^2-f_y^2\le h^2(s_X^2+s_Y^2)\).
+
+The two faces normal to \(f\) enclose a slab \(H\) containing \(T\). For some \(a,b,k\) it has the form
+\[
+ a+b(z-\tfrac12)\le y-kx\le a+b(z-\tfrac12)+h_y ,
+\]
+where \(h_j=1/|f_j|\) for \(j=x,y\), \(k=-f_x/f_y\), and \(b=-f_z/f_y\). The product \((1-s_X^2)(1-s_Y^2)\) is at least \(1-s_0^2\). In particular \(|k|\le (1-s_0^2)^{-1/2}\), using \(|f_x|\le D_x\) and the lower bound for \(|f_y|\). Thus
+\begin{equation}\label{bounds}
+ .9781<|k|<1.0224,\quad |b|<.2127,\quad \sqrt2\le h_y<1.446 .
+\end{equation}
+Partition \(B\) into \(B_X\) with \(x<0\) and \(B_Y\) with \(x\ge0\). These lie in \(X,Y\), respectively. Slicing along the two tube axes gives \(\vol(H\cap J)=h_j\). In particular the sum of the two missing volumes is
+\begin{align}
+ \varepsilon
+ &=\vol((H\cap X)\setminus B_X)+\vol((H\cap Y)\setminus B_Y)\notag\\
+ &=h_x+h_y-\vol B\notag\\
+ &\le \delta+\sqrt2\big[(1-s_0^2)^{-1/2}-1\big]<.06693 .\label{budget}
+\end{align}
+For the last inequality use \(h_j\le\sqrt2/\sqrt{1-s_J^2}\). The function \((1-u)^{-1/2}-1\) is convex and vanishes at zero, so the sum of its values at \(s_X^2,s_Y^2\) is at most its value at \(s_0^2\).
+
+\subsection{Locating the occupied prisms}
+If \(k<0\), fix \(z\) and \(v=y+|k|x\). The allowable \(x\)-length in the entry half-arm is \(\min(1,(1-v)_+)/|k|\), and that in the middle half-arm is \(\min(1,v_+/|k|)\), where \(t_+=\max(t,0)\). Their sum is at most \(\max(1,1/|k|)\), as is seen on \(v\le0\), \(0\le v\le1\), and \(v\ge1\). Integrating over the band of length \(h_y\) gives \(\vol B\le\max(h_x,h_y)<1.446\). Thus \(k>0\).
+
+Each part of \(B\) has positive volume, since either tube alone holds at most \(\sqrt2\) of the body. By connectedness and compactness, the closure in \(B\) of its \(x<0\) portion meets \(x=0\) at a point with \(0\le y,z\le1\). Hence \(a\le1+|b|/2\).
+
+\paragraph{Volume already lost at the forced pose.}
+Every point of \(H\cap X\) with \(x\ge0\) counts against \eqref{budget}, since \(B_X\) lies in \(x<0\). Write \(J(a)\) for this volume. It increases as \(a\) decreases. At \(a=.63\) the allowed nonnegative \(x\)-length for fixed \(y,z\in[0,1]\) is \((y-a-b(z-1/2))_+/k\). The opposite slab face does not truncate it because \(1-.63+|b|/2<h_y\). Convexity of the positive part gives \(J(.63)\ge(1-.63)^2/(2k)>.06693\), so \(a>.63\). The same integration now applies for every admissible \(a\), giving
+\[
+ J(a)\ge (1-a)_+^2/(2k).
+\]
+
+Put \(D=a+h_y-|b|/2\) and \(W=h_y-|b|\). The band \(D-W\le y-kx\le D\) lies in \(H\) for all \(0\le z\le1\). We have \(1.937<D<2.446\), \(W>1.2015\) and \(W/k>1.1751\).
+Set \(C=1.654\). Since \(D-W=a+|b|/2\le1+|b|<C\), the strip \(C\le y-kx\le D\) lies in the band. Denote its intersections with \(X,Y\) by \(P,Q\), respectively. Write \(l=D-C\). Their volumes are \(l/k,l\), and their centers are
+\[
+ p=((1-C-D)/(2k),.5,.5),\quad
+ q=(.5,(C+D+k)/2,.5).
+\]
+In particular \(P\subset\{x<0\}\). A fraction \(c=.1148\) excluded from either prism would exceed the budget once \(J(a)\) is included. Indeed, the two losses are disjoint within the \(X\) term, or belong to different terms of \eqref{budget}, and their sum is at least
+\begin{align*}
+ &\frac{(1-a)_+^2/2+c(a+\sqrt2-.10635-C)}{1.0224}\\
+ &\qquad\ge\frac{c(1+\sqrt2-.10635-C)-c^2/2}{1.0224}>.06693 .
+\end{align*}
+The middle inequality follows by minimizing over \(a\).
+
+\subsection{An earlier placement}
+Write \(g(v)=Rv+t\) relative to the forced pose and \(d_i(v)=(g(v)-v)_i\). Put \(r=\|R-I\|_{\op}\), \(s=(R_{yx}-R_{xy})/2\), and \(m=\max(|d_y(p)|,|d_z(p)|,|d_x(q)|,|d_z(q)|)\). All three quantities vanish at the forced pose. At the start \(R\) maps \(w\) to \(\pm e_x\), so \(r\ge h\). Continuity supplies an earlier placement with
+\[
+ r\le r_0=.2697,\qquad |s|\le .18,\qquad m\le .2043
+\]
+and equality in at least one constraint. Rodrigues' formula for the
+angle \(\theta\) and unit axis \(u\) gives \(s=u_z\sin\theta\) and
+\(1-R_{ii}\le r^2/2\). It bounds the symmetric part by
+\[
+ \tfrac12|R_{xy}+R_{yx}|\le\tfrac{r^2}{4}(1-u_z^2)
+ \le\tfrac{r_0^2}{4}-\frac{s^2}{4(1-r_0^2/4)} .
+\]
+The last estimate uses \(\sin^2\theta=r^2(1-r^2/4)\), with the
+identity rotation immediate. Adding \(|s|\) and maximizing on
+\([0,.18]\) shows that both \(|R_{xy}|\) and \(|R_{yx}|\) are below \(.19\).
+
+For fixed \(z\) on \(P\), write \(x=(y-v)/k\) with \(v\in[C,D]\).
+Since \(R_{xx}/k+R_{xy}>0\), world \(x\) is largest at \(y=1,v=C\).
+On that edge \(x=-(C-1)/k<-.6396\), \(|x-q_x|<1.169\), and
+\(|1-q_y|<1.562\). The off-diagonal entries of the first row have
+Euclidean norm at most \(r_0\). For \(0\le t\le .19\) the function
+\(1.562t+\frac12\sqrt{r_0^2-t^2}\) is increasing, so the increase
+in \(x\) is at most
+\[
+ .2043+1.169\,r_0^2/2+1.562(.19)+\tfrac12\sqrt{r_0^2-.19^2}
+ < .6396 .
+\]
+This uses \(|d_x(q)|\le .2043\). On \(Q\), world \(y\) is smallest at
+\(x=0,v=C\), since \(R_{yx}+kR_{yy}>0\). On that edge \(y=C\),
+\(|y-p_y|=1.154\), and \(|p_x|<1.585\). Applying the same row-norm
+argument with these constants and \(|d_y(p)|\le .2043\) bounds
+the decrease in \(y\) by less than \(.654\).
+Therefore \(g(P)\) lies in \(x<0\) and \(g(Q)\) lies in \(y>1\).
+At this earlier pose \(g(B)\subset L\), so its material from \(P\)
+must fit in \(X\) and its material from \(Q\) in \(Y\).
+
+Use uniform independent coordinates \(y,z,v=y-kx\) on \(P\), or \(x,z,v\) on \(Q\). Their Jacobians are constant. The unit-width \(y\) and \(x\) fibers in the respective wall coordinates have coefficients
+\[
+ A_P=R_{yy}+R_{yx}/k,\qquad A_Q=R_{xx}+kR_{xy}.
+\]
+
+\paragraph{Rotation in the plane of the bend.}
+If \(|s|=.18\), the larger of \(R_{xy},R_{yx}\) exceeds
+\(2(.18)-.19=.17\). The corresponding coefficient exceeds
+\(1-r_0^2/2+\min(.9781,1/1.0224)(.17)>1.1299\).
+A unit wall interval then excludes at least the fraction
+\(1-1/1.1299>.1148\) of that prism.
+
+\paragraph{Displacement of a prism center.}
+If \(m=.2043\), select the prism and wall coordinate attaining it
+and orient the coordinate toward the displaced center. Relative
+to the wall midpoint, the coordinate on a unit fiber is uniform
+on \([H_0-A/2,H_0+A/2]\), where \(A\) is \(A_P,A_Q\), or \(R_{zz}\).
+These lengths exceed \(.7693\). The fiber centers have mean \(.2043\).
+The other two variables contribute widths of at most
+\(r_0(1+1.0224)\) and \((2.446-C)r_0/.9781\), in either order,
+so \(|H_0|<.60\).
+The lower endpoint is therefore below the positive wall. The fraction
+beyond that wall is at least \((H_0+(A-1)/2)/A\).
+Its average increases with \(A\) and exceeds
+\((.2043+(.7693-1)/2)/.7693>.1148\).
+Both cases contradict the budget by the estimate above.
+
+\paragraph{Tilt out of the plane of the bend.}
+It remains to treat \(r=r_0\). Put \(U=R_{zx}, V=R_{zy}\), \(A=R_{zz}>.9636\), and \(\zeta=\sqrt{U^2+V^2}\le r\). Rodrigues' formula gives \(A=1-(1-\cos\theta)(1-u_z^2)\). Hence
+\begin{align*}
+ \zeta^2=(1-A)(1+A)&\ge(1-u_z^2)\sin^2\theta\\
+ &=r^2(1-r^2/4)-s^2>.1975^2 ,
+\end{align*}
+where \(A\ge\cos\theta\). Use the full inner band in each tube. Its axial widths and volumes are \(L_X=W/k,L_Y=W\), both above \(1.1751\). With the uniform coordinates above, the two horizontal variables contribute widths to the world height whose maxima are
+\begin{align*}
+ M_X&=\max(L_X|U|,|V+U/k|),\\
+ M_Y&=\max(L_Y|V|,|U+kV|).
+\end{align*}
+We claim \(M_X+M_Y\ge1.556\zeta\). If the smaller of \(|U|,|V|\) is at least \(.455\) times the larger, the axial contributions give at least \(1.1751(1+.455)\zeta/\sqrt{1+.455^2}\). Otherwise one axial contribution exceeds \(1.1751\max(|U|,|V|)\); the other tube's shear contribution is at least \((1-.455(1.0224))\max(|U|,|V|)\) by the reverse triangle inequality. The maximum is then at least \(\zeta/\sqrt{1+.455^2}\). Both estimates imply the claim.
+
+In tube \(J\), condition on the remaining horizontal variable. Up to translation the world height has distribution \(A S+M_J T\), with \(S,T\) independent uniforms on \([-1/2,1/2]\). Their convolution is even and nonincreasing away from zero. A centered unit interval thus captures the most mass. Given \(T\), the centered case loses the fraction \((|M_J T|-(1-A)/2)_+/A\), since \(M_J<.55<A\). Integrating gives an excluded fraction of at least \(\max(0,M_J/4-(1-A)/2)\), as \(A\le1\).
+Every earlier body point must lie between the floor and ceiling. Both exclusions therefore count against their respective terms in \eqref{budget}. Their sum is at least
+\[
+ 1.1751\left(1.556\zeta/4-\zeta^2/1.9636\right)>.06693 ,
+\]
+using \(1-A=\zeta^2/(1+A)\). The quadratic is increasing on \([.1975,r_0]\) and the strict inequality holds at its left endpoint. This final contradiction proves the theorem.\hfill\(\square\)
+
+\section{Conclusion and reproducibility}
+The explicit construction of Theorem~\ref{thm:bound} and the obstruction
+in Theorem~\ref{thm:upper} give
+\[
+ \Vfine\ \le\ V^*(K_4)\ \le\ 2\sqrt{2}-353/10000 .
+\]
+The lower endpoint uses a specified motion. The upper endpoint applies
+to every passing body. The exact value of the supremum remains open.
+
+\paragraph{Code and data.}
+The manuscript source, figures, verification code, and motion data are
+available at\
+\url{https://github.com/AlexisFimeyer/three-dimensional-moving-sofa}.
+The companion source archive includes the candidate pose table
+\texttt{turn.csv}, the released baseline \texttt{baseline.npy},
+and the Python and C++ verifier. From the archive root,
+\texttt{python3 retied\_screw/verify.py} reproduces the
+\(4096^2\) count and checks the witness. Supplying
+\texttt{16384} reproduces Theorem~\ref{thm:bound}. The option
+\texttt{--strips-only} checks the strips and their neighbors at grid size 8192
+using the recorded regular component count for the volume comparison.
+The verifier requires
+Python~3 and a C++17 compiler. It checks the SHA-256 digest of
+the baseline file before use. The geometric tests use floating-point
+arithmetic with explicit margins and higher-precision calculations
+for the pose and witness comparison. The prism volume and graph
+component sum use integers. The script \texttt{check-upper.py} checks the scalar estimates of Section~\ref{sec:upper} with rational arithmetic and outward square-root bounds.
+
+\paragraph{Attribution and disclosure.}
+The baseline data are from Shane Fan's release \citep{fan2026}
+and are distributed under CC BY~4.0. The companion table adapts
+the released first turn as described in
+Sections~\ref{sec:motion} and~\ref{sec:gain}.
+Mistral Large~4, used via the Vibe CLI, assisted with the construction,
+computational experiments, verifier, figures, and manuscript preparation.
+
+\begin{thebibliography}{6}
+\small
+\bibitem[O'Rourke(2016)]{orourke2016}
+J.~O'Rourke.
+\newblock Sofa in a snaky 3D corridor.
+\newblock \emph{MathOverflow}, question 246914, 2016.
+\newblock \href{https://mathoverflow.net/questions/246914}{Question 246914}.
+
+\bibitem[Georgiev et~al.(2025)]{georgiev2025}
+B.~Georgiev, J.~G{\'o}mez-Serrano, T.~Tao, and A.~Z.~Wagner.
+\newblock Mathematical exploration and discovery at scale.
+\newblock \href{https://arxiv.org/abs/2511.02864v3}{arXiv:2511.02864v3}, 2025.
+
+\bibitem[Tang(2026a)]{tang2026lower}
+Y.~Tang.
+\newblock New certified lower bounds for the moving sofa problem in a
+three-dimensional snaky corridor.
+\newblock \href{https://arxiv.org/abs/2610.14051}{arXiv:2610.14051}, 2026.
+
+\bibitem[Tang(2026b)]{tang2026upper}
+Y.~Tang.
+\newblock An upper bound for the three-dimensional moving sofa problem
+in a snaky corridor.
+\newblock \href{https://arxiv.org/abs/2610.14050}{arXiv:2610.14050}, 2026.
+
+\bibitem[Fan(2026)]{fan2026}
+S.~Fan.
+\newblock Larger three-dimensional moving sofas in the snake corridor:
+matched pre-twist and double-screw motions.
+\newblock Preprint, 25 November 2026.
+\newblock \href{https://github.com/shane-fan/sofa3d-snake-corridor}{Paper and pose data}.
+
+\bibitem[Tomar(2026)]{tomar2026}
+T.~S.~Tomar.
+\newblock An upper bound of \(2\sqrt{2}\) for the three-dimensional
+sofa problem in a snake-shaped corridor.
+\newblock \href{https://hexagonmath.org/pdf/2611.00477v1}{Hexagon 2611.00477v1}, 2026.
+\end{thebibliography}
+\end{document}
