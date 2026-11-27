@@ -24,8 +24,8 @@
 \newcommand{\op}{\mathrm{op}}
 \newcommand{\SE}{\mathrm{SE}(3)}
 \newcommand{\compvol}{\mathcal V}
-\newcommand{\Vfine}{1.928926863137}
-\newcommand{\AuthorBlock}{\vspace{7pt}{\large A.H.P.A Fimeyer\par}{\normalsize TU Delft\par}\vspace{4pt}{\small 26 November 2026\par}}
+\newcommand{\Vfine}{1.928939846066}
+\newcommand{\AuthorBlock}{\vspace{7pt}{\large A.H.P.A Fimeyer\par}{\normalsize TU Delft\par}\vspace{4pt}{\small 27 November 2026\par}}
 \titleformat{\section}{\fontseries{sb}\selectfont\Large}{\thesection}{1em}{}
 \titleformat{\subsection}{\fontseries{sb}\selectfont\large}{\thesubsection}{1em}{}
 
@@ -41,10 +41,10 @@
   \textbf{Abstract.}
   In a corridor of unit-square cross-section with two perpendicular bends
   separated by a clear length of four, the supremal volume of a passing
-  connected body lies between \(\Vfine\) and \(2\sqrt2-353/10000\).
+  connected body lies between \(\Vfine\) and \(2\sqrt2-1/20\).
   For the lower bound we use congruent turns adapted from Fan's double
   screw. A continuous-motion enclosure certifies a connected grid component,
-  and narrower cells recover material along the boundary. For the upper
+  and refinements recover material along the boundary and in selected interior rows. For the upper
   bound we examine a forced orientation of the entry tube. A body near the
   two-tube volume bound must fill most of two oblique prisms, but at an
   earlier placement too much of one prism crosses a wall. This argument
@@ -94,8 +94,8 @@ that passes through \(K_4\). In particular,
 \end{theorem}
 
 Section~\ref{sec:upper} proves the complementary upper bound
-\(2\sqrt2-353/10000\). The lower bound counts the grid component and the prisms attached
-along its boundary strips. To compare the motions themselves, we also embed a small
+\(2\sqrt2-1/20\). The lower bound counts the grid component and the prisms attached
+along its boundary strips and in refined interior rows. To compare the motions themselves, we also embed a small
 contraction of any body carried by the released path into the revised
 one. An explicit witness supplies more volume than the contraction
 removes. The two comparisons use the same free-final-orientation
@@ -291,35 +291,71 @@ enclosed individually.
 
 \begin{figure}[t]
 \centering\includegraphics[width=.90\columnwidth]{fig-strips.pdf}
-\caption{Transverse grid in body coordinates. Each retained interval
-along body \(x\) over a boundary cell overlaps an interval over the
-adjacent grid cell. The cell count shown here is schematic.}
+\caption{Transverse grid in body coordinates. Each counted prism in an
+outer strip connects through adjacent sub-cells to an interior prism.
+The cell count shown here is schematic.}
 \label{fig:boundary}
 \end{figure}
 
 The same enclosure applies to rectangular cells by taking the
 support of each wall normal over the cell. With half-widths
 \(h_y,h_z\) and transverse normal components \(b,c\), the support
-correction is \(|b|h_y+|c|h_z\). We use twelve subintervals between
+correction is \(|b|h_y+|c|h_z\). We use twenty-four subintervals between
 pose knots for the boundary cells. The adjacent regular cells
 use the original three subintervals and the original support
-correction. A boundary prism is counted only if its closed
-\(x\)-interval overlaps a retained interval in the adjacent regular
-cell. Its shared face therefore meets the regular component, which
-contains every retained regular prism at this grid size.
+correction. To certify connectivity we scan each column from the interior
+toward the wall. Its innermost sub-cell meets the regular cell,
+and each subsequent layer meets the immediately preceding layer.
+We retain a prism only when its closed \(x\)-interval overlaps an
+interval already retained in that adjacent layer. Each counted prism
+therefore has a chain of shared faces to the regular component.
 
-At \(n=16384\), the test retains \(1{,}197{,}071\) boundary prisms.
-Their longitudinal lengths sum to \(289992043746089/2^{28}\).
-Each has transverse area \(1/(32n^2)\), so the
-additional volume is \(289992043746089/2^{61}\). The exact volume
-of the resulting connected body is
+At \(n=16384\), this test retains \(1{,}198{,}597\) boundary prisms,
+with total longitudinal length \(290324627582678/2^{28}\).
+Since each transverse area is \(1/(32n^2)\), their additional volume
+is \(290324627582678/2^{61}\).
+
+\paragraph{Refinement of interior rows.}
+Number the regular rows in body \(y\) from zero. Starting at row
+\(n/2\), quarter each interior cell over the next \(n/8\) rows and
+run the original three-subinterval enclosure on the four smaller squares. Keep a prism only if its closed longitudinal
+interval intersects a regular prism in its parent cell. These
+intersections connect each addition to the regular component.
+To compute the gain, subtract the longitudinal overlap with all
+regular prisms in the parent cell. The remaining lengths can be
+summed exactly because the refined cells have disjoint interiors.
+Their transverse footprints lie outside the outer rows counted above.
+
+At \(n=16384\) this gives \(222{,}540{,}738\) extending prisms in 2048 rows,
+with additional volume \(\frac{1850250861185}{2^{57}}\). The volume of the
+enlarged body is
 \[
- \frac{4447802522649166985}{2^{61}}.
+ \frac{2223916229623391267}{2^{60}} .
 \]
-This exceeds the previous certified lower bound
-\(69483627605757735/2^{55}\) by
-\(850355880671945/2^{61}\) cubic units. Lemma~\ref{lem:assembly}
-carries the enlarged body through both bends.
+The exact gain over the preceding certificate is
+\(22999583193445/2^{61}\). Lemma~\ref{lem:assembly} carries
+the enlarged body through both bends.
+
+\paragraph{Upper bound for the fixed first turn.}
+The acceptance test can be reversed to enclose the feasible set
+\(S_\eta\) from outside. Use the endpoints of the
+three-way temporal subdivision. At a sampled time, retain
+every longitudinal coordinate that could satisfy each outer
+wall for some point of the transverse cell. Use the maximum
+over the transverse cell to compute this necessary condition.
+At the inner corner, remove an interval only when every point
+of the transverse cell has world \(x<0\) and world \(y>1\).
+This uses an upper bound on world \(x\) and a lower bound on
+world \(y\). Every omitted configuration is impossible at a
+sampled time, so the enclosed set contains all points that survive
+the full turn. Round each remaining
+longitudinal interval outwards to the same dyadic endpoints.
+
+On the \(1024^2\) grid this bounds \(\vol S_\eta\) by
+\(544278620156817/2^{48}<1.933667\). The calculation diagnoses
+the room available for shape refinement under this motion.
+It places no restriction on the volume achievable by other
+motions.
 
 \section{Strict gain over the released motion}\label{sec:gain}
 
@@ -433,9 +469,9 @@ section denote exact rationals. In this section \(X,Y\) denote the
 infinite extensions of the entry and middle arms, and \(P,Q\) will
 denote two test prisms at the first bend.
 \begin{theorem}\label{thm:upper}
-If \(M>2+\sqrt2\), then \(V^*(K_M)\le 2\sqrt2-353/10000\). In particular this holds for \(K_4\).
+If \(M>2+\sqrt2\), then \(V^*(K_M)\le 2\sqrt2-1/20\). In particular this holds for \(K_4\).
 \end{theorem}
-We prove the theorem by contradiction. Put \(h=1/\sqrt2\) and \(\delta=353/10000\). Suppose a passing body has volume at least \(2\sqrt2-\delta\). Write
+We prove the theorem by contradiction. Put \(h=1/\sqrt2\) and \(\delta=1/20\). Suppose a passing body has volume at least \(2\sqrt2-\delta\). Write
 \[
  X=\mathbb R\times[0,1]^2,\quad
  Y=[0,1]\times\mathbb R\times[0,1].
@@ -455,74 +491,136 @@ We record the associated direction estimates. In the square cross-section of eit
  (1-d_J/\sqrt2)^2
  &\le [\vol(T\cap J)\sin\theta_J]^2\le A_T A_J .
 \end{align*}
-Thus each square satisfies \(1-A\le\sqrt2 d_J\). Using \(\kappa^2+\sigma^2=1\), we obtain
-\[
- 1-A=\frac{\sigma}{3\kappa^2}
- \left(1-\frac{3\kappa\sigma}{1+\kappa}\right).
-\]
-Put \(s_0=.208\). The derivative of \(A\) has the sign of
-\(3\sigma\kappa-1-\sigma^2\), changing from negative to positive
-at \(1/\sqrt5\). Therefore the minimum of \(1-A\) on
-\([s_0,h]\) occurs at an endpoint. Both endpoint values exceed
-\(.050>\sqrt2\delta\), so \(\sigma<s_0\).
-On \([0,s_0]\), \(1-A\) is concave. Indeed, \(A''\) has the sign of
-\(3\kappa(1+2\sigma^2)-2\sigma(3+\sigma^2)>0\).
-Let \(\lambda=(1-A(s_0))/s_0\). Concavity gives
-\(1-A(\sigma)\ge\lambda\sigma\). Write \(s_J=\sqrt2 d_J/\lambda\).
-Both chord directions for tube \(J\) satisfy \(\sigma\le s_J\),
-and \(s_X+s_Y\le\sqrt2\delta/\lambda<s_0\).
+The arithmetic--geometric mean inequality gives
+\(2-A_T-A_J\le\sqrt2 d_J\), which bounds the sum of the two
+chord deficits for each pair of squares.
 
-Let \(f,g\) be orthogonal square-side directions of \(T\), chosen so \(|f_x|\ge |g_x|\). Put \(D_x=\sqrt{w_y^2+w_z^2}\). In the square of \(X\), the smaller component is \(|w_z|/D_x\), since \(|w_z|\le h\). Hence \(h\le D_x\le h/\sqrt{1-s_X^2}\) and \(|w_z|<.151\). In the square of \(T\), projection of \(e_x\) gives
+Let \(f,g\) be orthogonal square-side directions of \(T\), chosen
+with \(|f_x|\ge |g_x|\). Put \(D_x=\sqrt{w_y^2+w_z^2}\),
+\(\tau=|w_z|/D_x\), and \(\alpha=|g_x|/D_x\). These are the smaller
+components for the two squares in the \(X\) pair.
+Since \(D_x=\sin\theta_X=h/\sqrt{1-\tau^2}\), the intersection estimate
+\(\sqrt2-\delta\le 1/D_x\) gives
+\(\tau^2\le\sqrt2\delta-\delta^2/2\) and \(\tau<.264\).
+In particular \(|w_x|>|w_z|\), so the smaller component in the
+fixed \(Y\) square is \(\tau/\sqrt{1-\tau^2}<.274\).
+Write \(\beta=|g_y|/h\). The smaller component in the moved square
+for the \(Y\) pair is \(\min(\beta,\sqrt{1-\beta^2})\).
+
+We first show that none of the four smaller components reaches
+\(s_0=.32\). The derivative of \(A\) has the sign of
+\(3\sigma\kappa-1-\sigma^2\), changing from negative to positive
+at \(1/\sqrt5\). Thus the minimum of \(1-A\) on \([.23,h]\)
+occurs at an endpoint, and both endpoint values exceed \(.053\). For \(\sigma\in[.32,h]\) the bound strengthens to \(.05719\) by the same endpoint test.
+If one smaller component reaches \(s_0\), it must come from a moved
+square. The summed deficit bound then gives
+\(1-A(\tau)<\sqrt2\delta-.05719<.01353\), hence \(\tau<.045\)
+by monotonicity on \([0,.264]\).
+
+Orthogonality of \(w\) and \(g\) gives
 \[
- |f_x|\ge h\sqrt{1-s_X^2},\qquad |g_x|\le D_x s_X<.151 .
+ |\beta-\gamma\alpha|\le 2|w_z|
+   =\frac{\sqrt2\tau}{\sqrt{1-\tau^2}},
+ \qquad
+ \gamma=\frac{\sqrt{1-2\tau^2}}{1-\tau^2}.
 \]
-Since \(w\cdot g=0\), we have \(|g_y|\le(h|g_x|+|w_z|)/h<.365\). Projection of \(e_y\) has length \(h\), so the large component must again be along \(f\). Thus \(h\sqrt{1-s_Y^2}\le |f_y|\le h\), and \(f_z^2=1-f_x^2-f_y^2\le h^2(s_X^2+s_Y^2)\).
+This follows by dividing
+\(|\,|w_y g_y|-|w_x g_x|\,|\le |w_zg_z|\) by \(h^2\).
+Using \(1-2\tau^2\le\gamma\le1\), we get
+\(|\alpha-\beta|\le2\alpha\tau^2+1.5\tau\le2\tau<.09\)
+when \(\tau<.045\). If \(\alpha\ge.32\), then
+\(.23<\beta<h+.09\), so the smaller component for the other
+moved square exceeds \(.23\) as well.
+If the smaller component in that square is at least \(.32\),
+then \(\beta\ge.32\), again forcing \(\alpha>.23\).
+Either way the two moved-square deficits alone exceed
+\(2(.053)>\sqrt2\delta\), a contradiction.
+
+On \([0,s_0]\), \(1-A\) is concave since \(A''\) has the sign of
+\(3\kappa(1+2\sigma^2)-2\sigma(3+\sigma^2)>0\).
+For any cap \(p\le s_0\) on all four smaller components,
+put \(\lambda(p)=(1-A(p))/p\). Their sum is at most
+\(\sqrt2\delta/\lambda(p)\).
+With \(p=.32\) this is below \(.36\), so \(\tau<.18\).
+Now \(|g_y|\le |g_x|+|w_z|/h
+\le(h\alpha+\tau)/\sqrt{1-\tau^2}<1/2\).
+Thus \(\beta\) is the smaller moved-square component for \(Y\)
+and \(\alpha+\beta+2\tau\) is bounded by the same sum.
+For \(\tau<.18\) the orthogonality estimate still gives
+\(|\alpha-\beta|\le 2\alpha\tau^2+1.5\tau\le2\tau\).
+It follows that both \(2\max(\alpha,\beta)\) and \(2\tau\) are
+bounded by \(\sqrt2\delta/\lambda(p)\).
+
+This estimate can be iterated. If \(\alpha,\beta,\tau\le u\),
+all four smaller components are bounded by
+\(u/\sqrt{1-u^2}\). Taking successive caps \(.183,.144,.136,.134\)
+gives the bounds \(.142,.134,.132,.131\) on \(\alpha,\beta,\tau\),
+starting from \(u=.18\). The final application also yields
+\[
+ \alpha+\beta+2\tau<2(.131).
+\]
 
 The two faces normal to \(f\) enclose a slab \(H\) containing \(T\). For some \(a,b,k\) it has the form
 \[
  a+b(z-\tfrac12)\le y-kx\le a+b(z-\tfrac12)+h_y ,
 \]
-where \(h_j=1/|f_j|\) for \(j=x,y\), \(k=-f_x/f_y\), and \(b=-f_z/f_y\). The product \((1-s_X^2)(1-s_Y^2)\) is at least \(1-s_0^2\). In particular \(|k|\le (1-s_0^2)^{-1/2}\), using \(|f_x|\le D_x\) and the lower bound for \(|f_y|\). Thus
+where \(h_j=1/|f_j|\) for \(j=x,y\), \(k=-f_x/f_y\), and \(b=-f_z/f_y\). With \(\kappa_* =\sqrt{1-.131^2}\), the projection bounds give
+\[
+ h\kappa_*\le |f_x|\le h/\kappa_*,\qquad
+ h\kappa_*\le |f_y|\le h.
+\]
+Also \(|f_z|^2=1-f_x^2-f_y^2\le 2h^2(.13)^2\).
+For the upper bound on \(|k|\), use
+\[
+ |k|\le\frac{1}{\sqrt{(1-\tau^2)(1-\beta^2)}} .
+\]
+Writing \(u=.131\), we have \(\beta\le\min(u,2u-2\tau)\).
+For \(\tau\le u/2\) this gives \(\tau^2+\beta^2\le 5u^2/4\).
+For \(\tau\in[u/2,u]\), the same estimate follows by maximizing
+the convex quadratic \(\tau^2+(2u-2\tau)^2\) at the endpoints.
+Consequently \(|k|\le (1-5u^2/4)^{-1/2}\).
+Together these bounds give
 \begin{equation}\label{bounds}
- .9781<|k|<1.0224,\quad |b|<.2127,\quad \sqrt2\le h_y<1.446 .
+ .9913<|k|<1.011,\quad |b|<.1869,\quad \sqrt2\le h_y<1.4266 .
 \end{equation}
 Partition \(B\) into \(B_X\) with \(x<0\) and \(B_Y\) with \(x\ge0\). These lie in \(X,Y\), respectively. Slicing along the two tube axes gives \(\vol(H\cap J)=h_j\). In particular the sum of the two missing volumes is
 \begin{align}
  \varepsilon
  &=\vol((H\cap X)\setminus B_X)+\vol((H\cap Y)\setminus B_Y)\notag\\
  &=h_x+h_y-\vol B\notag\\
- &\le \delta+\sqrt2\big[(1-s_0^2)^{-1/2}-1\big]<.06693 .\label{budget}
+ &\le \delta+2\sqrt2\,\big(1/\kappa_*-1\big)
+ <.07459 .\label{budget}
 \end{align}
-For the last inequality use \(h_j\le\sqrt2/\sqrt{1-s_J^2}\). The function \((1-u)^{-1/2}-1\) is convex and vanishes at zero, so the sum of its values at \(s_X^2,s_Y^2\) is at most its value at \(s_0^2\).
+The second inequality uses \(h_x,h_y\le\sqrt2/\kappa_*\).
 
 \subsection{Locating the occupied prisms}
-If \(k<0\), fix \(z\) and \(v=y+|k|x\). The allowable \(x\)-length in the entry half-arm is \(\min(1,(1-v)_+)/|k|\), and that in the middle half-arm is \(\min(1,v_+/|k|)\), where \(t_+=\max(t,0)\). Their sum is at most \(\max(1,1/|k|)\), as is seen on \(v\le0\), \(0\le v\le1\), and \(v\ge1\). Integrating over the band of length \(h_y\) gives \(\vol B\le\max(h_x,h_y)<1.446\). Thus \(k>0\).
+If \(k<0\), fix \(z\) and \(v=y+|k|x\). The allowable \(x\)-length in the entry half-arm is \(\min(1,(1-v)_+)/|k|\), and that in the middle half-arm is \(\min(1,v_+/|k|)\), where \(t_+=\max(t,0)\). Their sum is at most \(\max(1,1/|k|)\), as is seen on \(v\le0\), \(0\le v\le1\), and \(v\ge1\). Integrating over the band of length \(h_y\) gives \(\vol B\le\max(h_x,h_y)<1.4266\). Thus \(k>0\).
 
 Each part of \(B\) has positive volume, since either tube alone holds at most \(\sqrt2\) of the body. By connectedness and compactness, the closure in \(B\) of its \(x<0\) portion meets \(x=0\) at a point with \(0\le y,z\le1\). Hence \(a\le1+|b|/2\).
 
 \paragraph{Volume already lost at the forced pose.}
-Every point of \(H\cap X\) with \(x\ge0\) counts against \eqref{budget}, since \(B_X\) lies in \(x<0\). Write \(J(a)\) for this volume. It increases as \(a\) decreases. At \(a=.63\) the allowed nonnegative \(x\)-length for fixed \(y,z\in[0,1]\) is \((y-a-b(z-1/2))_+/k\). The opposite slab face does not truncate it because \(1-.63+|b|/2<h_y\). Convexity of the positive part gives \(J(.63)\ge(1-.63)^2/(2k)>.06693\), so \(a>.63\). The same integration now applies for every admissible \(a\), giving
+Every point of \(H\cap X\) with \(x\ge0\) counts against \eqref{budget}, since \(B_X\) lies in \(x<0\). Write \(J(a)\) for this volume. It increases as \(a\) decreases. At \(a=.61\) the allowed nonnegative \(x\)-length for fixed \(y,z\in[0,1]\) is \((y-a-b(z-1/2))_+/k\). The opposite slab face does not truncate it because \(1-.61+|b|/2<h_y\). Convexity of the positive part gives \(J(.61)\ge(1-.61)^2/(2k)>.07459\), so \(a>.61\). The same integration now applies for every admissible \(a\), giving
 \[
  J(a)\ge (1-a)_+^2/(2k).
 \]
 
-Put \(D=a+h_y-|b|/2\) and \(W=h_y-|b|\). The band \(D-W\le y-kx\le D\) lies in \(H\) for all \(0\le z\le1\). We have \(1.937<D<2.446\), \(W>1.2015\) and \(W/k>1.1751\).
-Set \(C=1.654\). Since \(D-W=a+|b|/2\le1+|b|<C\), the strip \(C\le y-kx\le D\) lies in the band. Denote its intersections with \(X,Y\) by \(P,Q\), respectively. Write \(l=D-C\). Their volumes are \(l/k,l\), and their centers are
+Put \(D=a+h_y-|b|/2\) and \(W=h_y-|b|\). The band \(D-W\le y-kx\le D\) lies in \(H\) for all \(0\le z\le1\). We have \(1.9307<D<2.4266\), \(W>1.2273\) and \(W/k>1.2139\).
+Set \(C=1.62\). Since \(D-W=a+|b|/2\le1+|b|<C\), the strip \(C\le y-kx\le D\) lies in the band. Denote its intersections with \(X,Y\) by \(P,Q\), respectively. Write \(l=D-C\). Their volumes are \(l/k,l\), and their centers are
 \[
  p=((1-C-D)/(2k),.5,.5),\quad
  q=(.5,(C+D+k)/2,.5).
 \]
-In particular \(P\subset\{x<0\}\). A fraction \(c=.1148\) excluded from either prism would exceed the budget once \(J(a)\) is included. Indeed, the two losses are disjoint within the \(X\) term, or belong to different terms of \eqref{budget}, and their sum is at least
+In particular \(P\subset\{x<0\}\). A fraction \(c=.1177\) excluded from either prism would exceed the budget once \(J(a)\) is included. Indeed, the two losses are disjoint within the \(X\) term, or belong to different terms of \eqref{budget}, and their sum is at least
 \begin{align*}
- &\frac{(1-a)_+^2/2+c(a+\sqrt2-.10635-C)}{1.0224}\\
- &\qquad\ge\frac{c(1+\sqrt2-.10635-C)-c^2/2}{1.0224}>.06693 .
+ &\frac{(1-a)_+^2/2+c(a+\sqrt2-.09345-C)}{1.011}\\
+ &\qquad\ge\frac{c(1+\sqrt2-.09345-C)-c^2/2}{1.011}>.07459 .
 \end{align*}
 The middle inequality follows by minimizing over \(a\).
 
 \subsection{An earlier placement}
 Write \(g(v)=Rv+t\) relative to the forced pose and \(d_i(v)=(g(v)-v)_i\). Put \(r=\|R-I\|_{\op}\), \(s=(R_{yx}-R_{xy})/2\), and \(m=\max(|d_y(p)|,|d_z(p)|,|d_x(q)|,|d_z(q)|)\). All three quantities vanish at the forced pose. At the start \(R\) maps \(w\) to \(\pm e_x\), so \(r\ge h\). Continuity supplies an earlier placement with
 \[
- r\le r_0=.2697,\qquad |s|\le .18,\qquad m\le .2043
+ r\le r_0=.2574,\qquad |s|\le .1772,\qquad m\le .2023
 \]
 and equality in at least one constraint. Rodrigues' formula for the
 angle \(\theta\) and unit axis \(u\) gives \(s=u_z\sin\theta\) and
@@ -533,24 +631,24 @@ angle \(\theta\) and unit axis \(u\) gives \(s=u_z\sin\theta\) and
 \]
 The last estimate uses \(\sin^2\theta=r^2(1-r^2/4)\), with the
 identity rotation immediate. Adding \(|s|\) and maximizing on
-\([0,.18]\) shows that both \(|R_{xy}|\) and \(|R_{yx}|\) are below \(.19\).
+\([0,.1772]\) shows that both \(|R_{xy}|\) and \(|R_{yx}|\) are below \(.1859\).
 
 For fixed \(z\) on \(P\), write \(x=(y-v)/k\) with \(v\in[C,D]\).
 Since \(R_{xx}/k+R_{xy}>0\), world \(x\) is largest at \(y=1,v=C\).
-On that edge \(x=-(C-1)/k<-.6396\), \(|x-q_x|<1.169\), and
-\(|1-q_y|<1.562\). The off-diagonal entries of the first row have
-Euclidean norm at most \(r_0\). For \(0\le t\le .19\) the function
-\(1.562t+\frac12\sqrt{r_0^2-t^2}\) is increasing, so the increase
+On that edge \(x=-(C-1)/k<-.613\), \(|x-q_x|<1.126\), and
+\(|1-q_y|<1.529\). The off-diagonal entries of the first row have
+Euclidean norm at most \(r_0\). For \(0\le t\le .1859\) the function
+\(1.529t+\frac12\sqrt{r_0^2-t^2}\) is increasing, so the increase
 in \(x\) is at most
 \[
- .2043+1.169\,r_0^2/2+1.562(.19)+\tfrac12\sqrt{r_0^2-.19^2}
- < .6396 .
+ .2023+1.126\,r_0^2/2+1.529(.1859)+\tfrac12\sqrt{r_0^2-.1859^2}
+ < .613 .
 \]
-This uses \(|d_x(q)|\le .2043\). On \(Q\), world \(y\) is smallest at
+This uses \(|d_x(q)|\le .2023\). On \(Q\), world \(y\) is smallest at
 \(x=0,v=C\), since \(R_{yx}+kR_{yy}>0\). On that edge \(y=C\),
-\(|y-p_y|=1.154\), and \(|p_x|<1.585\). Applying the same row-norm
-argument with these constants and \(|d_y(p)|\le .2043\) bounds
-the decrease in \(y\) by less than \(.654\).
+\(|y-p_y|=1.12\), and \(|p_x|<1.537\). Applying the same row-norm
+argument with these constants and \(|d_y(p)|\le .2023\) bounds
+the decrease in \(y\) by less than \(.62\).
 Therefore \(g(P)\) lies in \(x<0\) and \(g(Q)\) lies in \(y>1\).
 At this earlier pose \(g(B)\subset L\), so its material from \(P\)
 must fit in \(X\) and its material from \(Q\) in \(Y\).
@@ -561,52 +659,94 @@ Use uniform independent coordinates \(y,z,v=y-kx\) on \(P\), or \(x,z,v\) on \(Q
 \]
 
 \paragraph{Rotation in the plane of the bend.}
-If \(|s|=.18\), the larger of \(R_{xy},R_{yx}\) exceeds
-\(2(.18)-.19=.17\). The corresponding coefficient exceeds
-\(1-r_0^2/2+\min(.9781,1/1.0224)(.17)>1.1299\).
+If \(|s|=.1772\), the larger of \(R_{xy},R_{yx}\) exceeds
+\(2(.1772)-.1859=.1685\). The corresponding coefficient exceeds
+\(1-r_0^2/2+\min(.9913,1/1.011)(.1685)>1.1335\).
 A unit wall interval then excludes at least the fraction
-\(1-1/1.1299>.1148\) of that prism.
+\(1-1/1.1335>.1177\) of that prism.
 
 \paragraph{Displacement of a prism center.}
-If \(m=.2043\), select the prism and wall coordinate attaining it
+If \(m=.2023\), select the prism and wall coordinate attaining it
 and orient the coordinate toward the displaced center. Relative
 to the wall midpoint, the coordinate on a unit fiber is uniform
 on \([H_0-A/2,H_0+A/2]\), where \(A\) is \(A_P,A_Q\), or \(R_{zz}\).
-These lengths exceed \(.7693\). The fiber centers have mean \(.2043\).
+These lengths exceed \(.7789\). The fiber centers have mean \(.2023\).
 The other two variables contribute widths of at most
-\(r_0(1+1.0224)\) and \((2.446-C)r_0/.9781\), in either order,
+\(r_0(1+1.011)\) and \((2.4266-C)r_0/.9913\), in either order,
 so \(|H_0|<.60\).
 The lower endpoint is therefore below the positive wall. The fraction
 beyond that wall is at least \((H_0+(A-1)/2)/A\).
 Its average increases with \(A\) and exceeds
-\((.2043+(.7693-1)/2)/.7693>.1148\).
+\((.2023+(.7789-1)/2)/.7789>.1177\).
 Both cases contradict the budget by the estimate above.
 
 \paragraph{Tilt out of the plane of the bend.}
-It remains to treat \(r=r_0\). Put \(U=R_{zx}, V=R_{zy}\), \(A=R_{zz}>.9636\), and \(\zeta=\sqrt{U^2+V^2}\le r\). Rodrigues' formula gives \(A=1-(1-\cos\theta)(1-u_z^2)\). Hence
+It remains to treat \(r=r_0\). Put \(U=R_{zx}\), \(V=R_{zy}\),
+\(A=R_{zz}>.9668\) and \(\zeta=\sqrt{U^2+V^2}\le r_0\).
+Rodrigues' formula gives \(A=1-(1-\cos\theta)(1-u_z^2)\), so
 \begin{align*}
- \zeta^2=(1-A)(1+A)&\ge(1-u_z^2)\sin^2\theta\\
- &=r^2(1-r^2/4)-s^2>.1975^2 ,
+ \zeta^2=(1-A)(1+A)
+ &\ge(1-u_z^2)\sin^2\theta\\
+ &=r_0^2(1-r_0^2/4)-s^2>.1837^2 .
 \end{align*}
-where \(A\ge\cos\theta\). Use the full inner band in each tube. Its axial widths and volumes are \(L_X=W/k,L_Y=W\), both above \(1.1751\). With the uniform coordinates above, the two horizontal variables contribute widths to the world height whose maxima are
-\begin{align*}
- M_X&=\max(L_X|U|,|V+U/k|),\\
- M_Y&=\max(L_Y|V|,|U+kV|).
-\end{align*}
-We claim \(M_X+M_Y\ge1.556\zeta\). If the smaller of \(|U|,|V|\) is at least \(.455\) times the larger, the axial contributions give at least \(1.1751(1+.455)\zeta/\sqrt{1+.455^2}\). Otherwise one axial contribution exceeds \(1.1751\max(|U|,|V|)\); the other tube's shear contribution is at least \((1-.455(1.0224))\max(|U|,|V|)\) by the reverse triangle inequality. The maximum is then at least \(\zeta/\sqrt{1+.455^2}\). Both estimates imply the claim.
 
-In tube \(J\), condition on the remaining horizontal variable. Up to translation the world height has distribution \(A S+M_J T\), with \(S,T\) independent uniforms on \([-1/2,1/2]\). Their convolution is even and nonincreasing away from zero. A centered unit interval thus captures the most mass. Given \(T\), the centered case loses the fraction \((|M_J T|-(1-A)/2)_+/A\), since \(M_J<.55<A\). Integrating gives an excluded fraction of at least \(\max(0,M_J/4-(1-A)/2)\), as \(A\le1\).
-Every earlier body point must lie between the floor and ceiling. Both exclusions therefore count against their respective terms in \eqref{budget}. Their sum is at least
+Use the full inner band in each tube. Its axial widths and volumes are
+\(L_X=W/k\), \(L_Y=W\), both greater than \(L_0=1.2139\). For uniformly
+distributed points in either band, height is, up to a shift, \(A S+H_J\).
+Here \(S\) is uniform on \([-1/2,1/2]\), and \(H_J\) is the sum of two
+independent centered uniform variables, also independent of \(S\).
+Their respective widths are
 \[
- 1.1751\left(1.556\zeta/4-\zeta^2/1.9636\right)>.06693 ,
+ (L_X|U|,\ |V+U/k|),\qquad
+ (L_Y|V|,\ |U+kV|).
 \]
-using \(1-A=\zeta^2/(1+A)\). The quadratic is increasing on \([.1975,r_0]\) and the strict inequality holds at its left endpoint. This final contradiction proves the theorem.\hfill\(\square\)
+Convolution preserves the even densities that decrease on the positive
+half-line, so a centered unit interval captures the most mass.
+Since the two widths in each tube sum to less than \(1\),
+\(|H_J|<1/2\). Conditional on \(H_J\), the centered interval loses
+the fraction \((|H_J|-(1-A)/2)_+/A\). Its expectation is bounded below
+by \(\max(0,\mathbb E|H_J|-(1-A)/2)\).
+
+For independent centered uniform variables of widths \(a,b\), their
+sum has expected absolute value
+\[
+ F(a,b)=\frac{\max(a,b)}4+
+        \frac{\min(a,b)^2}{12\max(a,b)},
+\]
+with \(F(0,0)=0\). Indeed, conditional on a value \(t\) of the narrower
+variable, averaging absolute value over the wider one gives
+\(\max(a,b)/4+t^2/\max(a,b)\). This formula is increasing in either
+width and homogeneous. Write \(q=\min(|U|,|V|)/\max(|U|,|V|)\).
+The reverse triangle inequality and \(.9891<k,1/k<1.011\) give
+\begin{align*}
+ \frac{\mathbb E|H_X|+\mathbb E|H_Y|}{\zeta}
+ &\ge \frac{F(L_0,(.9891-q)_+)}{\sqrt{1+q^2}}\\
+ &\quad +\frac{F(L_0q,(1-1.011q)_+)}{\sqrt{1+q^2}}
+ >.4288 .
+\end{align*}
+The last scalar inequality is checked on the 1000 intervals
+\([i/1000,(i+1)/1000]\). Use the left endpoint to lower-bound
+the increasing width \(L_0 q\), the right endpoint for the decreasing
+widths, and an upper bound for the denominator at the right endpoint.
+The companion script performs these comparisons with rational
+arithmetic and outward square-root bounds.
+
+Both exclusions count against their respective terms in \eqref{budget}
+because the earlier body lies between the floor and ceiling.
+Their sum is at least
+\[
+ L_0\big(.4288\zeta-\zeta^2/1.9668\big)>.07459 .
+\]
+Here \(1-A=\zeta^2/(1+A)\). By concavity the quadratic is bounded below
+by the smaller of its values at \(.1837\) and \(r_0\), and both give the
+stated strict inequality. This contradiction proves the
+theorem.\hfill\(\square\)
 
 \section{Conclusion and reproducibility}
 The explicit construction of Theorem~\ref{thm:bound} and the obstruction
 in Theorem~\ref{thm:upper} give
 \[
- \Vfine\ \le\ V^*(K_4)\ \le\ 2\sqrt{2}-353/10000 .
+ \Vfine\ \le\ V^*(K_4)\ \le\ 2\sqrt{2}-1/20 .
 \]
 The lower endpoint uses a specified motion. The upper endpoint applies
 to every passing body. The exact value of the supremum remains open.
@@ -620,9 +760,12 @@ The companion source archive includes the candidate pose table
 and the Python and C++ verifier. From the archive root,
 \texttt{python3 retied\_screw/verify.py} reproduces the
 \(4096^2\) count and checks the witness. Supplying
-\texttt{16384} reproduces Theorem~\ref{thm:bound}. The option
-\texttt{--strips-only} checks the strips and their neighbors at grid size 8192
-using the recorded regular component count for the volume comparison.
+\texttt{16384} reproduces Theorem~\ref{thm:bound}. The
+\texttt{--strips-only} and \texttt{--refinement-only} options check
+the two additions separately at grid size 16384. The certificate
+combines their results with the recorded connected regular grid
+count.
+The option \texttt{--fixed-upper} checks the outer enclosure for the first turn.
 The verifier requires
 Python~3 and a C++17 compiler. It checks the SHA-256 digest of
 the baseline file before use. The geometric tests use floating-point

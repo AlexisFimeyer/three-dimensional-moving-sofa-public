@@ -7,6 +7,7 @@
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <numeric>
 #include <string>
 #include <thread>
 #include <vector>
@@ -80,8 +81,8 @@ std::vector<Segment> make_segments(const std::vector<Knot>& knots, double hy, do
 }
 
 void enclose_column(const std::vector<Segment>& segments, double y, double z,
-                    std::vector<Interval>& holes, std::vector<Prism>& prisms) {
-    Interval keep{-4,0};
+                    std::vector<Interval>& holes, std::vector<Prism>& prisms,
+                    const std::vector<Plane>* filtered_outer=nullptr, Interval keep={-4,0}) {
     const auto cut=[&](Plane p){
         const double b=p.b*y+p.c*z+p.d;
         if(std::abs(p.a)<1e-14) return b>=0;
@@ -91,10 +92,14 @@ void enclose_column(const std::vector<Segment>& segments, double y, double z,
         return keep.lo<keep.hi;
     };
     bool okay=true;
-    for(const auto& s:segments) {
-        for(int e=0;e<2 && okay;++e)
-            for(int w=0;w<6 && okay;++w) okay=cut(s.outer[e][w]);
-        if(!okay) break;
+    if (filtered_outer) {
+        for (Plane plane : *filtered_outer) if (!cut(plane)) { okay=false; break; }
+    } else {
+        for(const auto& s:segments) {
+            for(int e=0;e<2 && okay;++e)
+                for(int w=0;w<6 && okay;++w) okay=cut(s.outer[e][w]);
+            if(!okay) break;
+        }
     }
     if(okay) {
         holes.clear();
@@ -123,53 +128,169 @@ void enclose_column(const std::vector<Segment>& segments, double y, double z,
     }
 }
 
+// Filter constraints that cannot cut any center in a tile. The guard is
+// larger than the longitudinal rounding cushion and the arithmetic noise.
+struct Tile {
+    Interval extent{-4,0};
+    std::vector<Plane> outer;
+    std::vector<Segment> corner;
+};
+
+Tile tile_constraints(const std::vector<Segment>& segments, double y, double z,
+                      double hy, double hz) {
+    constexpr double guard = 1e-8;
+    const auto bounds=[&](Plane p) {
+        const double mid = p.b*y+p.c*z+p.d;
+        const double span = std::abs(p.b)*hy+std::abs(p.c)*hz;
+        return Interval{mid-span-guard, mid+span+guard};
+    };
+    Interval possible{-4,0};
+    for (const auto& s : segments) for (int e=0; e<2; ++e) for (Plane p : s.outer[e]) {
+        const double best = bounds(p).hi;
+        if (p.a>1e-14) possible.lo=std::max(possible.lo,-best/p.a-guard);
+        if (p.a< -1e-14) possible.hi=std::min(possible.hi,-best/p.a+guard);
+    }
+    Tile tile;
+    if (possible.lo>possible.hi) {
+        // Leave the regular cutter responsible for rejecting the column.
+        for (const auto& s : segments) for (int e=0; e<2; ++e)
+            tile.outer.insert(tile.outer.end(),s.outer[e].begin(),s.outer[e].end());
+        tile.corner=segments;
+        return tile;
+    }
+    tile.extent=possible;
+    for (const auto& s : segments) {
+        for (int e=0; e<2; ++e) for (Plane p : s.outer[e]) {
+            const double edge = p.a>=0 ? possible.lo : possible.hi;
+            if (p.a*edge+bounds(p).lo<=guard) tile.outer.push_back(p);
+        }
+        const auto left_x=bounds(s.x[0]), right_x=bounds(s.x[1]);
+        const auto left_y=bounds(s.y[0]), right_y=bounds(s.y[1]);
+        if (left_x.lo+s.x[0].a*possible.lo>guard && right_x.lo+s.x[1].a*possible.lo>guard)
+            continue;
+        if (left_y.hi+s.y[0].a*possible.hi< -guard && right_y.hi+s.y[1].a*possible.hi< -guard)
+            continue;
+        // An upper bound for all three Bernstein coefficients over the tile.
+        if (s.x[0].a*left_y.hi-s.y[0].a*left_x.lo< -guard &&
+            s.x[1].a*right_y.hi-s.y[1].a*right_x.lo< -guard &&
+            (s.x[0].a*right_y.hi+s.x[1].a*left_y.hi
+             -s.y[0].a*right_x.lo-s.y[1].a*left_x.lo)/2< -guard) continue;
+        tile.corner.push_back(s);
+    }
+    return tile;
+}
+
+// Follow face contacts from the interior outwards. Each retained interval
+// either overlaps an existing prism or has a chain of face contacts to one.
 void run_strips(const std::vector<Knot>& knots, const std::vector<Knot>& finer, int n) {
-    // The regular grid admits no column touching a transverse wall, because the
-    // wall checks require a positive margin. Subdivide each outer-row cell into
-    // sub sub-cells in the wall-normal direction and enclose each of them with
-    // the finer (twelve-division) segments. The sub-cells closest to the wall
-    // fail the margin check and contribute nothing; the others recover material.
     constexpr int sub = 32;
+    constexpr int threads = 8;
     const double cell = 1./n;
     const auto regular = make_segments(knots, cell/2, cell/2);
-    std::vector<Interval> holes;
-    holes.reserve(regular.size());
-    std::vector<Prism> neighbors, additions;
-    uint64_t length = 0, count = 0;
-    for (bool along_y : {true, false}) {
-        const auto thin = make_segments(finer, along_y ? cell/(2*sub) : cell/2,
-                                               along_y ? cell/2 : cell/(2*sub));
-        for (bool upper : {false, true}) {
-            const double near_center = upper ? 1-1.5*cell : 1.5*cell;
-            for (int j=1; j<n-1; ++j) {
-                const double transverse = (j+.5)*cell;
-                neighbors.clear();
-                enclose_column(regular, along_y ? near_center : transverse,
-                                         along_y ? transverse : near_center, holes, neighbors);
-                for (int k=0; k<sub; ++k) {
-                    additions.clear();
-                    const double near = (k+0.5)*cell/sub;
-                    const double far_center = upper ? 1-near : near;
-                    enclose_column(thin, along_y ? far_center : transverse,
-                                      along_y ? transverse : far_center, holes, additions);
-                    for (const auto& a : additions) {
-                        const auto attached = std::any_of(neighbors.begin(), neighbors.end(),
-                            [&](Prism b) { return std::max(a.lo,b.lo)<=std::min(a.hi,b.hi); });
-                        if (attached) {
-                            length += a.hi-a.lo;
-                            ++count;
+    const auto thin_y = make_segments(finer, cell/(2*sub), cell/2);
+    const auto thin_z = make_segments(finer, cell/2, cell/(2*sub));
+    std::array<uint64_t,threads> lengths{}, counts{};
+    std::vector<std::thread> pool;
+    for (int worker=0; worker<threads; ++worker) pool.emplace_back([&,worker]{
+        std::vector<Interval> holes;
+        std::vector<Prism> neighbors, additions;
+        for (bool along_y : {true, false}) {
+            const auto& thin = along_y ? thin_y : thin_z;
+            for (bool upper : {false, true}) {
+                const double interior_center = upper ? 1-1.5*cell : 1.5*cell;
+                for (int j=worker+1; j<n-1; j+=threads) {
+                    const double transverse = (j+.5)*cell;
+                    neighbors.clear();
+                    enclose_column(regular, along_y ? interior_center : transverse,
+                                   along_y ? transverse : interior_center, holes, neighbors);
+                    for (int k=sub-1; k>=0 && !neighbors.empty(); --k) {
+                        additions.clear();
+                        const double distance = (k+.5)*cell/sub;
+                        const double center = upper ? 1-distance : distance;
+                        enclose_column(thin, along_y ? center : transverse,
+                                       along_y ? transverse : center, holes, additions);
+                        additions.erase(std::remove_if(additions.begin(), additions.end(),
+                            [&](Prism candidate) {
+                                return std::none_of(neighbors.begin(), neighbors.end(), [&](Prism adjacent) {
+                                    return std::max(candidate.lo,adjacent.lo)
+                                           <= std::min(candidate.hi,adjacent.hi);
+                                });
+                            }), additions.end());
+                        for (Prism prism : additions) {
+                            lengths[worker] += prism.hi-prism.lo;
+                            ++counts[worker];
+                        }
+                        neighbors.swap(additions);
+                    }
+                }
+            }
+        }
+    });
+    for (auto& worker : pool) worker.join();
+    const uint64_t length = std::accumulate(lengths.begin(),lengths.end(),uint64_t{0});
+    const uint64_t count = std::accumulate(counts.begin(),counts.end(),uint64_t{0});
+    const uint64_t denominator = uint64_t(sub)*n*n*unit;
+    std::cout << "STRIPS " << length << "/" << denominator
+              << " (" << count << " attached prisms)" << std::endl;
+}
+
+void run_refinement(const std::vector<Knot>& knots, int n) {
+    constexpr int threads = 8;
+    const double cell = 1./n;
+    const auto regular = make_segments(knots, cell/2, cell/2);
+    const auto finer = make_segments(knots, cell/4, cell/4);
+    // Refine a band of interior rows. The original prisms remain in the body.
+    std::array<uint64_t,threads> lengths{}, counts{};
+    std::vector<std::thread> pool;
+    for (int worker=0; worker<threads; ++worker) pool.emplace_back([&,worker]{
+        std::vector<Interval> holes;
+        std::vector<Prism> parent, children;
+        constexpr int block=32;
+        for (int first=n/2+worker*block; first<n/2+n/8; first+=threads*block) {
+            const int last=std::min(first+block,n/2+n/8);
+            for (int left=1; left<n-1; left+=block) {
+                const int right=std::min(left+block,n-1);
+                const double yc=(first+last)*cell/2, zc=(left+right)*cell/2;
+                const auto coarse_tile=tile_constraints(regular,yc,zc,
+                    (last-first-1)*cell/2,(right-left-1)*cell/2);
+                const auto fine_tile=tile_constraints(finer,yc,zc,
+                    (last-first-.5)*cell/2,(right-left-.5)*cell/2);
+                for (int i=first; i<last; ++i) for (int j=left; j<right; ++j) {
+                    parent.clear();
+                    enclose_column(coarse_tile.corner,(i+.5)*cell,(j+.5)*cell,
+                                   holes,parent,&coarse_tile.outer,coarse_tile.extent);
+                    if (parent.empty()) continue;
+                    for (double y : {.25,.75}) for (double z : {.25,.75}) {
+                        children.clear();
+                        enclose_column(fine_tile.corner,(i+y)*cell,(j+z)*cell,
+                                       holes,children,&fine_tile.outer,fine_tile.extent);
+                        for (Prism child : children) {
+                            uint64_t uncovered = child.hi-child.lo;
+                            bool attached = false;
+                            for (Prism base : parent) {
+                                const auto lo = std::max(base.lo,child.lo);
+                                const auto hi = std::min(base.hi,child.hi);
+                                if (lo<=hi) {
+                                    attached = true;
+                                    uncovered -= hi-lo;
+                                }
+                            }
+                            if (attached && uncovered>0) {
+                                lengths[worker] += uncovered;
+                                ++counts[worker];
+                            }
                         }
                     }
                 }
             }
         }
-    }
-    // Each attached prism has transverse area 1/(sub*n^2) and longitudinal
-    // length (hi-lo)/2^28, so the volume is length/(sub*n^2*2^28).
-    const uint64_t numerator = length;
-    const uint64_t denominator = uint64_t(sub)*uint64_t(n)*n*unit;
-    std::cout << "STRIPS " << numerator << "/" << denominator
-              << " (" << count << " attached prisms)" << std::endl;
+    });
+    for (auto& worker : pool) worker.join();
+    const uint64_t length = std::accumulate(lengths.begin(),lengths.end(),uint64_t{0});
+    const uint64_t count = std::accumulate(counts.begin(),counts.end(),uint64_t{0});
+    const uint64_t denominator = uint64_t(4)*n*n*unit;
+    std::cout << "REFINEMENT " << length << "/" << denominator
+              << " (" << count << " extending prisms)" << std::endl;
 }
 
 void run(const std::vector<Knot>& knots,int n,const std::array<double,3>& anchor) {
@@ -179,18 +300,28 @@ void run(const std::vector<Knot>& knots,int n,const std::array<double,3>& anchor
     std::vector<std::vector<Prism>> rows(n);
     std::vector<std::vector<uint32_t>> offsets(n);
     std::vector<std::thread> pool;
+    constexpr int block=32;
     for(int worker=0;worker<threads;++worker) pool.emplace_back([&,worker]{
         std::vector<Interval> holes;
         holes.reserve(segments.size());
-        for(int i=worker;i<n;i+=threads) {
-            offsets[i].push_back(0);
-            for(int j=0;j<n;++j) {
-                const double y=(i+.5)/n,z=(j+.5)/n;
-                const auto start = rows[i].size();
-                enclose_column(segments, y, z, holes, rows[i]);
-                for (size_t k=start; k<rows[i].size(); ++k)
-                    counts[worker] += rows[i][k].hi-rows[i][k].lo;
-                offsets[i].push_back(rows[i].size());
+        for(int first=worker*block;first<n;first+=threads*block) {
+            const int last=std::min(first+block,n);
+            std::vector<Tile> tiles;
+            for(int j=0;j<n;j+=block) {
+                const int end=std::min(j+block,n);
+                tiles.push_back(tile_constraints(segments,(first+last)/(2.*n),(j+end)/(2.*n),
+                                                 (last-first-1)/(2.*n),(end-j-1)/(2.*n)));
+            }
+            for(int i=first;i<last;++i) {
+                offsets[i].push_back(0);
+                for(int j=0;j<n;++j) {
+                    const auto& tile=tiles[j/block];
+                    const auto start=rows[i].size();
+                    enclose_column(tile.corner,(i+.5)/n,(j+.5)/n,holes,rows[i],&tile.outer,tile.extent);
+                    for(size_t k=start;k<rows[i].size();++k)
+                        counts[worker]+=rows[i][k].hi-rows[i][k].lo;
+                    offsets[i].push_back(rows[i].size());
+                }
             }
         }
     });
@@ -256,6 +387,75 @@ bool read_knots(std::istream& in, std::vector<Knot>& knots) {
     }
     return true;
 }
+// Intersect an interval with a strict affine half-line, leaving a small
+// buffer on the safe side before treating a point as excluded.
+void require_negative(Interval& cut, double slope, double constant) {
+    if (std::abs(slope)<1e-14) {
+        if (constant+4*std::abs(slope)>=0) cut={1,0};
+    } else {
+        const double root=-constant/slope;
+        if (slope>0) cut.hi=std::min(cut.hi,root-1e-10);
+        else cut.lo=std::max(cut.lo,root+1e-10);
+    }
+}
+void run_fixed_upper(const std::vector<Knot>& knots, int n) {
+    constexpr int threads=8;
+    std::array<uint64_t,threads> sums{};
+    std::vector<std::thread> pool;
+    for (int w=0;w<threads;++w) pool.emplace_back([&,w]{
+        std::vector<Interval> excluded;
+        for (int i=w;i<n;i+=threads) for (int j=0;j<n;++j) {
+            const double y=(i+.5)/n,z=(j+.5)/n;
+            const auto mid=[&](const double* a) { return a[1]*y+a[2]*z+a[3]; };
+            const auto spread=[&](const double* a) {
+                return (std::abs(a[1])+std::abs(a[2]))/(2*n)+1e-9;
+            };
+            Interval keep{-4,0};
+            for (const auto& k:knots) {
+                for (int axis=0;axis<3;++axis) {
+                    const auto a=k.pose[axis];
+                    const double min=axis==0 ? -5 : 0;
+                    const double max=axis==1 ? 5 : 1;
+                    const auto clip=[&](double slope,double bias) {
+                        if (std::abs(slope)<1e-14) {
+                            if (bias+4*std::abs(slope)<0) keep={1,0};
+                        } else if (slope>0) keep.lo=std::max(keep.lo,-bias/slope-1e-10);
+                        else keep.hi=std::min(keep.hi,-bias/slope+1e-10);
+                    };
+                    clip(a[0],mid(a)+spread(a)-min);
+                    clip(-a[0],max-mid(a)+spread(a));
+                }
+                if (keep.lo>=keep.hi) break;
+            }
+            if (keep.lo>=keep.hi) continue;
+            excluded.clear();
+            for (const auto& k:knots) {
+                Interval cut=keep;
+                const auto a=k.pose[0], b=k.pose[1];
+                require_negative(cut,a[0],mid(a)+spread(a));
+                require_negative(cut,-b[0],1-mid(b)+spread(b));
+                if (cut.lo<cut.hi) excluded.push_back(cut);
+            }
+            std::sort(excluded.begin(),excluded.end(),[](Interval a,Interval b){return a.lo<b.lo;});
+            double low=keep.lo;
+            const auto append=[&](double high) {
+                if (low<high)
+                    sums[w] += std::ceil((high+4)*unit)-std::floor((low+4)*unit);
+            };
+            for (Interval cut:excluded) {
+                append(cut.lo);
+                low=std::max(low,cut.hi);
+            }
+            append(keep.hi);
+        }
+    });
+    for (auto& thread:pool) thread.join();
+    const uint64_t length=std::accumulate(sums.begin(),sums.end(),uint64_t{0});
+    const uint64_t denom=uint64_t(n)*n*unit;
+    std::cout << "FIXED UPPER " << length << '/' << denom << " = "
+              << std::setprecision(14) << double(length)/denom << '\n';
+}
+
 int main(int argc,char**argv) {
     if(argc!=6 && argc!=7) return 2;
     const int n=std::stoi(argv[1]);
@@ -267,7 +467,16 @@ int main(int argc,char**argv) {
     if(!(anchor[0]>-4 && anchor[0]<0 && anchor[1]>0 && anchor[1]<1 && anchor[2]>0 && anchor[2]<1))
         return 2;
     if (argc==7) {
-        if (std::string(argv[6])!="--strips" || n<4) return 2;
+        const std::string mode(argv[6]);
+        if (mode=="--fixed-upper") {
+            run_fixed_upper(knots,n);
+            return 0;
+        }
+        if (mode=="--refinement" && n>=128) {
+            run_refinement(knots,n);
+            return 0;
+        }
+        if (mode!="--strips" || n<4) return 2;
         std::vector<Knot> finer;
         if (!read_knots(in, finer)) return 2;
         run_strips(knots,finer,n);

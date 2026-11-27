@@ -7,11 +7,13 @@ Run the verifier with Python 3 and a C++17 compiler. It takes no Python packages
     python3 verify.py
     python3 verify.py 16384
     python3 verify.py --strips-only
+    python3 verify.py --refinement-only
     python3 verify.py --boundary-only
+    python3 verify.py --fixed-upper
 
-The 16384 grid component contains 391,890,055 prisms. Attaching 1,197,071 sub-cell prisms in its outer rows gives exact counted volume 4447802522649166985/2305843009213693952 and a lower bound of **1.928926863137**. The gain over the previous certified bound 69483627605757735/36028797018963968 is 850355880671945/2305843009213693952 cubic units.
+The 16384 grid component contains 391,890,055 prisms. The new certificate counts 1,198,597 strip prisms and 222,540,738 extending prisms in 2048 refined interior rows. Its exact volume is 2223916229623391267/1152921504606846976, giving a lower bound of **1.928939846066**. The increment over the previous volume is 22999583193445/2305843009213693952 cubic units.
 
-The strips-only command checks the new prisms and their attachments on the 8192 grid. The boundary-only command rechecks the earlier four polygonal prisms. Both additions occupy the same outer rows, so the verifier takes the larger contribution. Geometric tests use floating point with clearance margins. Disjoint volumes are counted with integers.
+The strips-only and refinement-only modes check the respective additions and their connections at grid size 16384. The certificate reuses the recorded regular grid count. The boundary-only mode checks the earlier polygonal prisms. The two types of boundary additions overlap, so the full verifier takes the larger boundary contribution. The interior refinement is disjoint from both. Geometric tests use floating point with explicit clearance margins. Volume calculations use integers and exact fractions.
 
 ## The rigid motion
 
@@ -40,13 +42,24 @@ The geometric checks use floating-point arithmetic with explicit margins. The vo
 
 ## Boundary strips
 
-The regular grid excludes its outer rows because of the positive wall allowance. Subdivide each outer cell into 32 sub-cells along the wall normal and omit the corner cells. The sub-cells touching a wall fail the positive margin and contribute nothing; the others are enclosed individually. For a rectangular cell the wall support correction is the sum of each transverse half-width times the absolute value of the corresponding component of the normal. The new prisms use twelve subintervals per pose step, and their interior neighbors use the original three. Count an added prism only if its closed x interval overlaps an accepted interval in its adjacent regular cell. All regular prisms on the 16384 grid are connected, so every counted strip prism attaches to that component.
+The regular grid excludes its outer rows because of the positive wall allowance. Subdivide each outer cell into 32 sub-cells along the wall normal and omit the corner cells. The sub-cells touching a wall fail the positive margin and contribute nothing; the others are enclosed individually. For a rectangular cell the wall support correction is the sum of each transverse half-width times the absolute value of the corresponding component of the normal. The new prisms use twenty-four subintervals per pose step, and their interior neighbors use the original three. Scan each outer column from the regular cell toward the wall. Retain an added prism only if its closed x interval overlaps a retained interval in the immediately adjacent layer. Each retained prism has a chain of face contacts to the regular grid component.
+
+## Interior refinement
+
+Quarter the interior transverse cells in body-y rows n/2 through n/2+n/8-1. Use the same three-way temporal subdivision as the regular grid. Each counted refined prism intersects a regular prism within its parent cell. Subtract the longitudinal overlap with all regular prisms in that cell before summing. No refined prism enters the outer rows.
 
 ## Boundary prisms and their connections
 
 The entry and first-turn terminal poses exclude the outer grid rows in body z and y, respectively, because of the verifier's positive wall allowance. The four convex footprints in boundary.csv use signed integers scaled by 4096. The first coordinate is body x and the second is the remaining transverse coordinate. Face labels give the fixed transverse coordinate and wall value. The inner distance on faces y0, y1, z0, z1 is respectively 5, 11, 20, 24 units of 2^-20. Each prism extends from that distance through 1/4096. Only the portion in the excluded row is counted.
 
 The verifier checks strict convexity, cyclic order and cross-face separation. It checks every vertex on both caps together with the common anchor against a single corridor box at both ends of each interpolation subinterval. The minimum surplus over the chord error is greater than 0.00000148. The total footprint area is 26151821/33554432. The checked convex hulls connect the prisms to the grid component, or a segment in each hull can be used to give an exact-volume representative.
+
+## Upper bound for the fixed first turn
+
+The fixed-upper mode takes the union of outward-rounded intervals that
+might satisfy the corridor constraints at the sampled poses. A point
+discarded at any sample cannot belong to the continuous swept set.
+This bounds the volume of that set by 544278620156817/281474976710656.
 
 ## Strict improvement over the released motion
 

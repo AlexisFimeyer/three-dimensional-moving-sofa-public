@@ -218,12 +218,12 @@ def boundary_gain(prisms, grid):
     return sum(area * max(0, limit-depth) for area, depth in prisms)
 
 
-def check_connected_body(knots, grid, strips_only=False):
+def check_connected_body(knots, grid, mode=None):
     with TemporaryDirectory(prefix="retied-screw-") as directory:
         work = Path(directory)
         segment_path = work / "segments.txt"
         with segment_path.open("w") as stream:
-            for divisions in (3, 12):
+            for divisions in (3, 24):
                 poses = list(prepare(knots, divisions))
                 print(len(poses), file=stream)
                 for r, t, sag in poses:
@@ -233,30 +233,47 @@ def check_connected_body(knots, grid, strips_only=False):
         subprocess.run(["c++", "-std=c++17", "-O3", "-pthread", str(ROOT / "enclose.cpp"),
                         "-o", str(program)], check=True)
         args = [str(program), str(grid), str(segment_path), *map(str, ANCHOR)]
+        if mode == "--fixed-upper":
+            result = subprocess.check_output([*args, mode], text=True)
+            print(result, end="", flush=True)
+            match = re.search(r"FIXED UPPER (\d+)/(\d+)", result)
+            assert match
+            return Fraction(*map(int, match.groups()))
+        if grid == 16384 and mode != "--strips-only":
+            result = subprocess.check_output([*args, "--refinement"], text=True)
+            print(result, end="", flush=True)
+            refined = re.search(r"REFINEMENT (\d+)/(\d+)", result)
+            assert refined
+            refinement = Fraction(*map(int, refined.groups()))
+            if mode == "--refinement-only":
+                return refinement
+        else:
+            refinement = Fraction(0)
         strips = subprocess.check_output([*args, "--strips"], text=True)
         print(strips, end="", flush=True)
         match = re.search(r"STRIPS (\d+)/(\d+)", strips)
         assert match
         added = Fraction(*map(int, match.groups()))
-        if strips_only:
+        if mode == "--strips-only":
             return added
         result = subprocess.check_output(args, text=True)
         print(result, end="")
         match = re.search(r"CONNECTED [\d.]+ = (\d+)/(\d+)", result)
         assert match
         volume = Fraction(*map(int, match.groups()))
-        # The strip check only requires overlap with some regular prism.
-        # Add its volume when all regular prisms belong to the anchor component.
+        # The extra checks can attach to any regular prism. Add their volumes
+        # when every regular prism belongs to the anchor component.
         counts = re.search(r"\((\d+) of (\d+) prisms\)", result)
         assert counts
         if counts.group(1) != counts.group(2):
             added = Fraction(0)
+            refinement = Fraction(0)
         assert volume > Fraction("1.9239755")
         # The entire swept set lies in [-beta,0] x [0,1]^2 by the terminal pose.
         # This forces the certified component to meet every near-record shrunken body.
         beta = Fraction(knots[-1][0][1])
         assert volume + Fraction(SCALE)**3 * Fraction("1.9189") > beta
-        return volume, added
+        return volume, added, refinement
 
 
 def main():
@@ -268,8 +285,11 @@ def main():
     assert -1 < knots[0][0][0] < 1 and knots[0][0][1:] == (0, 0)
     assert knots[-1][0][0] == knots[-1][0][2] == 0
     assert 0 < knots[-1][0][1] < 5
-    if sys.argv[1:] == ["--strips-only"]:
-        check_connected_body(knots, 8192, strips_only=True)
+    if sys.argv[1:] == ["--fixed-upper"]:
+        check_connected_body(knots, 1024, mode="--fixed-upper")
+        return
+    if sys.argv[1:] in (["--strips-only"], ["--refinement-only"]):
+        check_connected_body(knots, 16384, mode=sys.argv[1])
         return
     prisms = check_boundary_prisms(knots)
     if sys.argv[1:] == ["--boundary-only"]:
@@ -279,10 +299,10 @@ def main():
     points = check_retied_path(knots)
     check_bridge_motion(knots, points)
     grid = int(sys.argv[1]) if len(sys.argv) == 2 else 4096
-    volume, strip_gain = check_connected_body(knots, grid)
+    volume, strip_gain, refinement = check_connected_body(knots, grid)
     # The entry and terminal z walls exclude the outer z and y rows, respectively.
-    total = volume + max(strip_gain, boundary_gain(prisms, grid))
-    print(f"Connected body with boundary prisms, volume at least {total} = "
+    total = volume + max(strip_gain, boundary_gain(prisms, grid)) + refinement
+    print(f"Enlarged connected body, volume at least {total} = "
           f"{D(total.numerator)/D(total.denominator):.18f} (rounded).")
 
 
