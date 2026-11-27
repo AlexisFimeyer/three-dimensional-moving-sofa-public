@@ -1,6 +1,6 @@
 # Volume bounds for the three-dimensional moving sofa
 
-In this paper I study the largest connected rigid body that can pass through a unit-square corridor with two perpendicular right-angle turns. For clear middle length four, I construct a body of volume at least 1.928926863137 and prove an upper bound of 2√2 − 353/10000.
+In this paper I study the largest connected rigid body that can pass through a unit-square corridor with two perpendicular right-angle turns. For clear middle length four, I construct a body of volume at least 1.928939846066 and prove an upper bound of 2√2 − 0.05.
 
 [Read the paper](paper/moving-sofa.pdf) · [LaTeX source](paper/moving-sofa.tex) · [Verification record](certificate.txt)
 
